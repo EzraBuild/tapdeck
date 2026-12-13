@@ -6,7 +6,14 @@ import ts from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['**/dist/', '**/bin/', '**/obj/', '**/node_modules/', 'src/Tapdeck.App/wwwroot/'],
+    ignores: [
+      'spikes/',
+      '**/dist/',
+      '**/bin/',
+      '**/obj/',
+      '**/node_modules/',
+      'src/Tapdeck.App/wwwroot/',
+    ],
   },
   js.configs.recommended,
   ts.configs.recommended,

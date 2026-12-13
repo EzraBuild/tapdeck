@@ -10,3 +10,4 @@ pnpm-lock.yaml
 docs/
 CLAUDE.md
 src/Tapdeck.App/wwwroot/
+spikes/

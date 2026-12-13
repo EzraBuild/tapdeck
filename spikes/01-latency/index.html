@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>latency spike</title>
+<style>body{font:14px monospace;background:#050505;color:#eee;margin:16px}button{font:inherit;padding:24px;margin:4px;background:#111;color:#fff;border:1px solid #333;touch-action:manipulation}pre{white-space:pre-wrap}</style></head>
+<body>
+<button id="tap">TAP</button><button id="auto">RUN 1000</button><button id="kill">DROP SOCKET</button>
+<pre id="out">connecting…</pre>
+<script>
+const out = document.getElementById('out');
+let ws, seq = 0, pending = new Map(), rtts = [], state = 'idle', attempt = 0, lastPong = 0, log = [];
+function line(s){ log.push(new Date().toISOString().slice(11,23)+' '+s); out.textContent = log.slice(-25).join('\n'); }
+function connect(){
+  state = 'connecting';
+  const t0 = performance.now();
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { state='open'; attempt=0; lastPong=performance.now(); line(`open in ${(performance.now()-t0).toFixed(1)} ms`); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t==='ack'){ const p = pending.get(m.seq); if(p){ pending.delete(m.seq); p(m);} } else if (m.t==='pong'){ lastPong = performance.now(); } };
+  ws.onclose = () => { for (const p of pending.values()) p({us: -1}); pending.clear(); if (state==='closed-by-us') return; state='closed'; const d = Math.min(2000, 100*2**attempt++); line(`closed, retry in ${d} ms`); setTimeout(connect, d); };
+}
+function press(){ return new Promise(res => { const s = ++seq, t = performance.now(); pending.set(s, m => res({rtt: performance.now()-t, us: m.us})); ws.send(JSON.stringify({t:'press', id:'k1', seq:s})); }); }
+function pct(a,p){ const s=[...a].sort((x,y)=>x-y); return s[Math.min(s.length-1, Math.ceil(p*s.length)-1)]; }
+document.getElementById('tap').addEventListener('pointerdown', async e => { const lag = performance.now()-e.timeStamp; const r = await press(); line(`tap: input lag ${lag.toFixed(2)} ms, rtt ${r.rtt.toFixed(2)} ms, server ${r.us} µs`); });
+document.getElementById('auto').addEventListener('click', async () => {
+  rtts = []; for (let i=0;i<1000;i++){ const r = await press(); rtts.push(r.rtt); await new Promise(r=>setTimeout(r,5)); }
+  const res = {n: rtts.length, p50: pct(rtts,.5), p95: pct(rtts,.95), p99: pct(rtts,.99), max: Math.max(...rtts)};
+  window.__result = res; line('RTT ms ' + JSON.stringify(Object.fromEntries(Object.entries(res).map(([k,v])=>[k, +v.toFixed(2)]))));
+});
+document.getElementById('kill').addEventListener('click', () => ws.close());
+setInterval(() => { if (ws && ws.readyState===1){ ws.send(JSON.stringify({t:'ping', ts: performance.now()})); if (performance.now()-lastPong > 8000){ line('heartbeat lost, reconnecting'); ws.close(); } } }, 3000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && (!ws || ws.readyState!==1)) { line('visible again, reconnecting now'); attempt=0; connect(); } });
+connect();
+</script></body></html>
