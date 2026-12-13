@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Merge the pull request for the current branch once every check has passed.
+# Usage: scripts/merge [pr-number]
+set -euo pipefail
+
+pr="${1:-}"
+if [[ -z "$pr" ]]; then
+  pr="$(gh pr view --json number --jq .number)"
+fi
+branch="$(gh pr view "$pr" --json headRefName --jq .headRefName)"
+echo "PR #$pr ($branch)"
+
+# Checks can take a few seconds to register after a push. Wait for them to appear.
+for attempt in $(seq 1 30); do
+  set +e
+  out="$(gh pr checks "$pr" 2>&1)"
+  code=$?
+  set -e
+  # 0 = passed, 8 = pending, 1 = failed or not reported yet.
+  if [[ $code -eq 0 || $code -eq 8 ]] || ! grep -qi "no checks reported" <<<"$out"; then
+    break
+  fi
+  if [[ "$attempt" -eq 30 ]]; then
+    echo "No checks reported for PR #$pr after 5 minutes. Not merging." >&2
+    exit 1
+  fi
+  sleep 10
+done
+
+echo "Waiting for checks..."
+if ! gh pr checks "$pr" --watch --fail-fast --interval 15; then
+  echo "A check failed on PR #$pr. Not merging." >&2
+  exit 1
+fi
+
+gh pr merge "$pr" --squash --delete-branch
+
+git switch main
+git pull --ff-only
+if git show-ref --verify --quiet "refs/heads/$branch"; then
+  git branch -D "$branch"
+fi
+echo "Merged PR #$pr. On main at $(git rev-parse --short HEAD)."

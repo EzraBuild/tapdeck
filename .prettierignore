@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/dist/
+**/node_modules/
+pnpm-lock.yaml
+*.cs
+*.csproj
+*.sln
+*.props
+docs/
+CLAUDE.md
+src/Tapdeck.App/wwwroot/
