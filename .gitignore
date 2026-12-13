@@ -1,0 +1,44 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+
+# Node / web
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Built web assets copied into the app
+src/Tapdeck.App/wwwroot/
+
+# Installer output
+releases/
+artifacts/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+appsettings.Local.json
+
+# Large media
+*.mp4
+*.mov
+*.webm
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
