@@ -44,3 +44,32 @@ jobs:
       - run: dotnet build Tapdeck.sln -c Release --no-restore -warnaserror
       - run: dotnet format Tapdeck.sln --verify-no-changes --no-restore
       - run: dotnet test Tapdeck.sln -c Release --no-build
+
+  e2e:
+    name: End-to-end (real app + Edge)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: dotnet build src/Tapdeck.App -c Release
+      - run: pnpm --filter @tapdeck/e2e test
+        env:
+          TAPDECK_CONFIG: Release
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: |
+            e2e/test-results
+            e2e/playwright-report
+          retention-days: 7

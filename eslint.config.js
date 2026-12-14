@@ -29,7 +29,7 @@ export default defineConfig(
     languageOptions: { parserOptions: { parser: ts.parser } },
   },
   {
-    files: ['*.config.{js,ts}', 'web/*/vite.config.ts', 'scripts/**/*.{js,mjs}'],
+    files: ['*.config.{js,ts}', 'web/*/vite.config.ts', 'scripts/**/*.{js,mjs}', 'e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
 );

@@ -1,0 +1,91 @@
+/* Tapdeck design tokens. Near-black with white text by default, one lime accent, hairlines.
+   [data-theme='light'] forces light; [data-theme='system'] follows the OS. */
+:root {
+  color-scheme: dark;
+  --bg: #050505;
+  --surface: #0b0b0b;
+  --raised: #121212;
+  --raised-2: #1a1a1a;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #f5f5f5;
+  --dim: #a1a1a1;
+  --faint: #6b6b6b;
+  --accent: #c6f24e;
+  --accent-ink: #0b1400;
+  --accent-text: #c6f24e;
+  --danger: #ff5a52;
+  --danger-ink: #1a0200;
+  --warn: #f5b041;
+  --ok: #3ddc84;
+  --focus: #c6f24e;
+  --hatch: rgba(255, 255, 255, 0.06);
+  --font-sans:
+    'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', monospace;
+  --radius: 6px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --raised: #f2f2f2;
+  --raised-2: #e9e9e9;
+  --line: rgba(0, 0, 0, 0.09);
+  --line-strong: rgba(0, 0, 0, 0.2);
+  --text: #0a0a0a;
+  --dim: #555555;
+  --faint: #8a8a8a;
+  --accent: #c6f24e;
+  --accent-ink: #0b1400;
+  --accent-text: #3f6a00;
+  --danger: #d92d20;
+  --danger-ink: #ffffff;
+  --warn: #b26b00;
+  --ok: #128a4a;
+  --focus: #3f6a00;
+  --hatch: rgba(0, 0, 0, 0.06);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    color-scheme: light;
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --raised: #f2f2f2;
+    --raised-2: #e9e9e9;
+    --line: rgba(0, 0, 0, 0.09);
+    --line-strong: rgba(0, 0, 0, 0.2);
+    --text: #0a0a0a;
+    --dim: #555555;
+    --faint: #8a8a8a;
+    --accent-text: #3f6a00;
+    --danger: #d92d20;
+    --danger-ink: #ffffff;
+    --warn: #b26b00;
+    --ok: #128a4a;
+    --focus: #3f6a00;
+    --hatch: rgba(0, 0, 0, 0.06);
+  }
+}
+
+/* Small uppercase mono label, as used for section numbers and meta lines. */
+.td-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.td-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--hatch) 0,
+    var(--hatch) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}

@@ -15,8 +15,8 @@ public static class DefaultDeck
             Key("prev", "Previous", "builtin:previous", null, new ActionSpec { Type = ActionTypes.Media, Media = "previous" }),
             Key("playpause", "Play", "builtin:play", null, new ActionSpec { Type = ActionTypes.Media, Media = "playpause" }),
             Key("next", "Next", "builtin:next", null, new ActionSpec { Type = ActionTypes.Media, Media = "next" }),
-            Key("voldown", "Volume -", "builtin:volume-down", null, new ActionSpec { Type = ActionTypes.Audio, Device = "speaker", Op = "down", Step = 5 }),
-            Key("volup", "Volume +", "builtin:volume-up", null, new ActionSpec { Type = ActionTypes.Audio, Device = "speaker", Op = "up", Step = 5 }),
+            Key("voldown", "Volume down", "builtin:volume-down", null, new ActionSpec { Type = ActionTypes.Audio, Device = "speaker", Op = "down", Step = 5 }),
+            Key("volup", "Volume up", "builtin:volume-up", null, new ActionSpec { Type = ActionTypes.Audio, Device = "speaker", Op = "up", Step = 5 }),
             Key("lock", "Lock PC", "builtin:lock", null, new ActionSpec { Type = ActionTypes.Hotkey, Keys = "win+l" }),
         ]);
         while (home.Keys.Count < deck.SlotCount)

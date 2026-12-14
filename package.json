@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "build": "pnpm -r build"
+    "build": "pnpm --filter \"./web/*\" build",
+    "e2e": "pnpm --filter @tapdeck/e2e test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
