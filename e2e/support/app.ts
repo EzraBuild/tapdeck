@@ -25,9 +25,12 @@ export class TapdeckApp {
     public pairingUrl: string,
   ) {}
 
-  static async start(deckPort: number): Promise<TapdeckApp> {
+  /** demo: fixed audio and media state, so screenshots never show what really plays on this PC. */
+  static async start(deckPort: number, options: { demo?: boolean } = {}): Promise<TapdeckApp> {
     const dataDir = mkdtempSync(join(tmpdir(), 'tapdeck-e2e-'));
-    const proc = spawn(EXE, ['--headless', '--data-dir', dataDir, '--deck-port', String(deckPort)]);
+    const args = ['--headless', '--data-dir', dataDir, '--deck-port', String(deckPort)];
+    if (options.demo) args.push('--demo');
+    const proc = spawn(EXE, args);
     const lines = createInterface({ input: proc.stdout })[Symbol.asyncIterator]();
     const values: Record<string, string> = {};
     const deadline = Date.now() + 30_000;

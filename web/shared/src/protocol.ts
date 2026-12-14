@@ -31,6 +31,7 @@ export interface KeyState {
   label?: string;
   sub?: string;
   image?: string;
+  icon?: string;
   error?: string;
 }
 

@@ -9,7 +9,7 @@ let app: TapdeckApp;
 
 test.beforeAll(async () => {
   mkdirSync(SHOTS, { recursive: true });
-  app = await TapdeckApp.start(47950);
+  app = await TapdeckApp.start(47950, { demo: true });
   // The default deck, plus one key whose failure is predictable on any PC: an app that isn't installed.
   const api = await editorApi(app.editorUrl);
   const deck = await (await api.get('/api/deck')).json();
@@ -72,6 +72,13 @@ test('a phone pairs with the QR link, shows the deck and reports errors on the k
     const mic = page.getByRole('button', { name: /^Mic/ });
     await expect(mic).toBeVisible();
     await expect(page.locator('#status-chip')).toHaveAttribute('data-kind', 'ok');
+    // Live state (demo mode): the mic is muted, and the now-playing key shows the track and its art.
+    await expect(mic).toHaveAttribute('aria-pressed', 'true');
+    await expect(mic).toContainText('Muted');
+    const nowPlaying = page.locator('[data-key-id="nowplaying"]');
+    await expect(nowPlaying).toContainText('Night Drive');
+    await expect(nowPlaying).toHaveAttribute('data-art', '');
+    await expect(page.locator('[data-key-id="volup"]')).toContainText('40%');
     // The pairing secret must not linger in the address bar outside iOS.
     expect(new URL(page.url()).hash).toBe('');
     await page.screenshot({ path: resolve(SHOTS, `deck-${width}.png`) });

@@ -78,6 +78,9 @@ public sealed record KeyState
     /// <summary>Replaces the icon with an image URL on this PC (album art).</summary>
     public string? Image { get; init; }
 
+    /// <summary>Replaces the built-in icon ("builtin:pause" while music plays).</summary>
+    public string? Icon { get; init; }
+
     /// <summary>The last press failed, and why. Cleared by the next success.</summary>
     public string? Error { get; init; }
 }
