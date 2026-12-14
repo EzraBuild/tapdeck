@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Tapdeck.Core.Actions;
 using Tapdeck.Core.Model;
 using Tapdeck.Core.Network;
+using Tapdeck.Core.Obs;
 using Tapdeck.Core.Pairing;
 using Tapdeck.Core.Protocol;
 using Tapdeck.Core.Storage;
@@ -44,6 +45,12 @@ public sealed class TapdeckServerOptions
 
     /// <summary>Lists the network addresses; replaced in tests.</summary>
     public Func<IReadOnlyList<NetworkCandidate>> Networks { get; set; } = NetworkCandidates.Discover;
+
+    /// <summary>The OBS connection, shared with the action engine. Null runs without OBS.</summary>
+    public ObsClient? Obs { get; set; }
+
+    /// <summary>Encrypts the OBS password at rest.</summary>
+    public ISecretStore? Secrets { get; set; }
 }
 
 /// <summary>
@@ -88,7 +95,14 @@ public sealed class TapdeckServer : IAsyncDisposable
         Pairing.DeviceRevoked += (_, _) => _editorEvents.Publish("devices");
         Pairing.CodeChanged += (_, _) => _editorEvents.Publish("pairing");
         States.Changed += (_, _) => _editorEvents.Publish("states");
+        if (options.Obs is { } obs)
+        {
+            ObsKeys = new ObsKeyStates(obs, States, () => Deck);
+            obs.StateChanged += (_, _) => _editorEvents.Publish("obs");
+        }
     }
+
+    public ObsKeyStates? ObsKeys { get; }
 
     public event EventHandler<Deck>? DeckUpdated;
 
@@ -138,6 +152,7 @@ public sealed class TapdeckServer : IAsyncDisposable
         Phones.DeckChanged(deck);
         _editorEvents.Publish("deck");
         DeckUpdated?.Invoke(this, deck);
+        _ = ApplyObsSettingsAsync(onlyIfUsageChanged: true);
         return [];
     }
 
@@ -153,6 +168,31 @@ public sealed class TapdeckServer : IAsyncDisposable
     {
         var network = SelectedNetwork();
         return network is null ? null : $"http://{network.Address}:{_options.DeckPort}/#pair={Pairing.CurrentCode.Code}";
+    }
+
+    /// <summary>
+    /// Connects to OBS when the deck has OBS keys (or the user set OBS up), with the saved address and
+    /// password. Without OBS keys Tapdeck leaves OBS alone, so it never polls a port for nothing.
+    /// </summary>
+    public async Task ApplyObsSettingsAsync(bool onlyIfUsageChanged = false)
+    {
+        if (_options.Obs is not { } obs)
+        {
+            return;
+        }
+
+        var wanted = ObsKeyStates.UsesObs(Deck);
+        var running = obs.State.Connection != ObsConnection.Off;
+        if (onlyIfUsageChanged && wanted == running)
+        {
+            ObsKeys?.Refresh();
+            return;
+        }
+
+        var settings = Settings.Current;
+        var password = settings.ObsPasswordProtected is { } p ? _options.Secrets?.Unprotect(p) : null;
+        await obs.ConfigureAsync(wanted ? settings.ObsUrl : null, password);
+        ObsKeys?.Refresh();
     }
 
     public string EditorUrl => $"http://127.0.0.1:{_options.EditorPort}/editor/?t={_options.EditorToken}";
@@ -177,6 +217,7 @@ public sealed class TapdeckServer : IAsyncDisposable
         EditorApi.Map(app, this);
         await app.StartAsync(cancellationToken);
         _app = app;
+        await ApplyObsSettingsAsync();
         _log.LogInformation("Listening for phones on {Bind}:{Port}, editor on 127.0.0.1:{EditorPort}", _options.DeckBindAddress, _options.DeckPort, _options.EditorPort);
     }
 

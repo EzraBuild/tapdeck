@@ -66,7 +66,10 @@ internal static class Program
         };
 
         using var audio = CreateAudio(log);
-        using var engine = new ActionEngine(new WindowsInput(), audio, new WindowsLauncher(), new ScriptRunner(), new NoObs());
+        var obs = new Tapdeck.Core.Obs.ObsClient(loggerFactory.CreateLogger("Tapdeck.Obs"));
+        serverOptions.Obs = obs;
+        serverOptions.Secrets = new DpapiSecretStore();
+        using var engine = new ActionEngine(new WindowsInput(), audio, new WindowsLauncher(), new ScriptRunner(), obs);
         var server = new TapdeckServer(serverOptions, engine, loggerFactory);
         if (server.LoadOutcome is DeckLoadOutcome.RecoveredFromBackup or DeckLoadOutcome.CorruptNoBackup)
         {
@@ -125,6 +128,7 @@ internal static class Program
         finally
         {
             server.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            obs.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 
