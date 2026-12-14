@@ -12,10 +12,11 @@ Updated 2026-12-14.
 - #4 PC server and pairing protocol: Kestrel on the LAN for phones and on 127.0.0.1 for the editor, one-time QR codes, per-phone keys (hashed), revoke, tray notification, rate limits, Host and Origin checks, deck backups with recovery. Protocol in `docs/PROTOCOL.md`.
 - #5 Phone deck web app: big-button grid with pages and folders, press feedback and Android haptics, keep-awake (video fallback on HTTP), reconnect with heartbeat, `.local` move so home-screen icons survive IP changes, connection test, dark and light themes, every state designed (not paired, pairing, reconnecting, can't reach the PC, denied, removed). End-to-end tests drive the real app in Edge. Screenshots in `docs/screenshots/`.
 - #6 Action engine: hotkeys (SendInput, Win+L locks the PC), open app/file/folder/URL, media keys, system-wide mic mute (every active mic; unmute restores only the mics Tapdeck muted) and speaker mute and volume (Core Audio), text snippets (Unicode, any language), scripts (cmd or PowerShell, hidden, timeout, last error line on the key), macros with delays. Refuses to type into admin windows and says why. Verified end to end on this PC.
+- #7 OBS integration (obs-websocket v5): switch scene, start/stop/toggle stream and recording, mute a source. Reconnects by itself; OBS keys are greyed out with the reason (not running, WebSocket off, wrong or missing password) and lit for live, recording, current scene and muted source. Password stored encrypted (DPAPI). Tapdeck only connects to OBS when the deck has OBS keys. Tested against a fake OBS server that follows the published protocol.
 
 ## Not done
 
-Issues #7 to #13. Next: #7 OBS integration. Until #6 lands, every press answers "Actions aren't available in this build yet."
+Issues #8 to #13. Next: #8 live state and now playing. Until #6 lands, every press answers "Actions aren't available in this build yet."
 
 ## Risks
 
@@ -25,5 +26,7 @@ Issues #7 to #13. Next: #7 OBS integration. Until #6 lands, every press answers 
 - Plain HTTP on a local IP is not a secure context: no service worker, no native Wake Lock, no installable PWA. Wake Lock falls back to a looping video; the home-screen icon survives IP changes only when the phone resolves `.local`.
 
 ## What Ezra must do
+
+- When OBS is installed: in OBS, Tools > WebSocket Server Settings > Enable, then put the password in Tapdeck (editor, issue #9). OBS isn't installed on this PC, so it was tested against a protocol-accurate fake, not real OBS.
 
 - Later, on your phones: run the deck's "Test connection" (p95 must be under 50 ms), lock and unlock, and check the screen stays on. Listed in `docs/spikes/01-latency-reconnect.md`.

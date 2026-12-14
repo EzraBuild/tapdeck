@@ -100,6 +100,47 @@ internal static class EditorApi
             return Results.Json(Status(server), ServerJsonContext.Default.StatusResponse);
         });
 
+        api.MapGet("/obs", () => Results.Json(ObsView(server), ServerJsonContext.Default.ObsView));
+
+        api.MapPut("/obs", async (HttpRequest request) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync(request.Body, ServerJsonContext.Default.ObsSettingsRequest);
+            if (body?.Url is { } url && (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("ws" or "wss")))
+            {
+                return Results.Json(new ErrorsResponse(["The OBS address must look like ws://127.0.0.1:4455."]), ServerJsonContext.Default.ErrorsResponse, statusCode: 422);
+            }
+
+            if (body?.Password is not null && server.Options.Secrets is null)
+            {
+                return Results.Json(new ErrorsResponse(["Passwords can't be stored on this system."]), ServerJsonContext.Default.ErrorsResponse, statusCode: 422);
+            }
+
+            server.Settings.Update(s =>
+            {
+                if (body?.Url is { } u)
+                {
+                    s.ObsUrl = u;
+                }
+
+                if (body?.ClearPassword == true)
+                {
+                    s.ObsPasswordProtected = null;
+                }
+                else if (!string.IsNullOrEmpty(body?.Password))
+                {
+                    s.ObsPasswordProtected = server.Options.Secrets!.Protect(body.Password);
+                }
+            });
+            await server.ApplyObsSettingsAsync();
+            return Results.Json(ObsView(server), ServerJsonContext.Default.ObsView);
+        });
+
+        api.MapGet("/obs/scenes", async (CancellationToken ct) =>
+            Results.Json(server.Options.Obs is { } obs ? await obs.SceneNamesAsync(ct) : [], ServerJsonContext.Default.IReadOnlyListString));
+
+        api.MapGet("/obs/inputs", async (CancellationToken ct) =>
+            Results.Json(server.Options.Obs is { } obs ? await obs.InputNamesAsync(ct) : [], ServerJsonContext.Default.IReadOnlyListString));
+
         api.MapGet("/deck", () => Results.Text(DeckStore.Serialize(server.Deck), "application/json"));
 
         api.MapPut("/deck", async (HttpRequest request) =>
@@ -159,6 +200,22 @@ internal static class EditorApi
                 server.EditorEvents.Unsubscribe(channel);
             }
         });
+    }
+
+    internal static ObsView ObsView(TapdeckServer server)
+    {
+        var settings = server.Settings.Current;
+        var state = server.Options.Obs?.State ?? Tapdeck.Core.Obs.ObsState.Disconnected;
+        return new ObsView(
+            server.Options.Obs is not null,
+            settings.ObsUrl,
+            settings.ObsPasswordProtected is not null,
+            state.Connection.ToString(),
+            state.Problem,
+            state.Streaming,
+            state.Recording,
+            state.CurrentScene,
+            Tapdeck.Core.Obs.ObsKeyStates.UsesObs(server.Deck));
     }
 
     internal static StatusResponse Status(TapdeckServer server)
@@ -229,6 +286,10 @@ internal sealed record DeviceView(string Id, string Name, DateTimeOffset PairedA
 
 internal sealed record NetworkView(string AdapterId, string Name, string Kind, string Address, bool LikelyVirtual, bool Selected);
 
+internal sealed record ObsView(bool Available, string Url, bool HasPassword, string Connection, string? Problem, bool Streaming, bool Recording, string? CurrentScene, bool UsedByDeck);
+
+internal sealed record ObsSettingsRequest(string? Url, string? Password, bool? ClearPassword);
+
 internal sealed record RenameRequest(string? Name);
 
 internal sealed record NetworkRequest(string? AdapterId);
@@ -244,4 +305,7 @@ internal sealed record ChangedEvent(string T, string Topic);
 [JsonSerializable(typeof(ErrorsResponse))]
 [JsonSerializable(typeof(ChangedEvent))]
 [JsonSerializable(typeof(PingResponse))]
+[JsonSerializable(typeof(ObsView))]
+[JsonSerializable(typeof(ObsSettingsRequest))]
+[JsonSerializable(typeof(IReadOnlyList<string>))]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;
