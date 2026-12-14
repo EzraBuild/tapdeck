@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using Tapdeck.App.Platform;
 using Tapdeck.App.Shell;
 using Tapdeck.Core.Actions;
-using Tapdeck.Core.Model;
 using Tapdeck.Core.Network;
 using Tapdeck.Core.Server;
 using Tapdeck.Core.Storage;
@@ -66,7 +65,9 @@ internal static class Program
             EditorAssetsDir = Path.Combine(wwwroot, "editor"),
         };
 
-        var server = new TapdeckServer(serverOptions, new UnavailableActionRunner(), loggerFactory);
+        using var audio = CreateAudio(log);
+        using var engine = new ActionEngine(new WindowsInput(), audio, new WindowsLauncher(), new ScriptRunner(), new NoObs());
+        var server = new TapdeckServer(serverOptions, engine, loggerFactory);
         if (server.LoadOutcome is DeckLoadOutcome.RecoveredFromBackup or DeckLoadOutcome.CorruptNoBackup)
         {
             log.LogWarning("deck.json was unreadable ({Outcome}); the broken file is kept at {Path}", server.LoadOutcome, server.CorruptCopy);
@@ -127,6 +128,22 @@ internal static class Program
         }
     }
 
+    /// <summary>Core Audio can fail on a PC with a broken audio stack; the rest of Tapdeck must still run.</summary>
+    private static CoreAudio? CreateAudioOrNull(ILogger log)
+    {
+        try
+        {
+            return new CoreAudio(log);
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            log.LogError(ex, "Windows audio is not available; mute and volume keys will report it");
+            return null;
+        }
+    }
+
+    private static AudioOrNothing CreateAudio(ILogger log) => new(CreateAudioOrNull(log));
+
     /// <summary>Runs without a tray icon, for end-to-end tests. Prints the URLs and stops when stdin closes.</summary>
     private static int RunHeadless(TapdeckServer server)
     {
@@ -146,13 +163,6 @@ internal static class Program
 
         return 0;
     }
-}
-
-/// <summary>Until the action engine lands (issue #6), every press reports that clearly.</summary>
-internal sealed class UnavailableActionRunner : IActionRunner
-{
-    public Task<ActionResult> RunAsync(Key key, CancellationToken cancellationToken) =>
-        Task.FromResult(ActionResult.Fail("Actions aren't available in this build yet."));
 }
 
 internal sealed record CommandLine(bool Diagnose, bool Headless, string? DataDir, int? DeckPort)
@@ -195,6 +205,19 @@ internal static class Diagnostics
         Console.WriteLine(string.Format(inv, "Tapdeck integrity: {0}", Elevation.Current));
         var fg = Elevation.GetForegroundTarget();
         Console.WriteLine(fg is null ? "Foreground: none" : string.Format(inv, "Foreground: {0} ({1}) blocked={2}", fg.ProcessName, fg.Integrity, fg.InputBlocked));
+        try
+        {
+            using var audio = new CoreAudio(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+            foreach (var (device, muted, volume) in audio.Describe())
+            {
+                Console.WriteLine(string.Format(inv, "Audio: {0,-10} muted={1,-5} volume={2}%", device, muted, volume));
+            }
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            Console.WriteLine("Audio: not available (" + ex.Message + ")");
+        }
+
         return 0;
     }
 }
