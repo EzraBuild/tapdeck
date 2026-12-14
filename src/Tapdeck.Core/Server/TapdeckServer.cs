@@ -11,6 +11,7 @@ using Tapdeck.Core.Network;
 using Tapdeck.Core.Obs;
 using Tapdeck.Core.Pairing;
 using Tapdeck.Core.Protocol;
+using Tapdeck.Core.State;
 using Tapdeck.Core.Storage;
 
 namespace Tapdeck.Core.Server;
@@ -51,6 +52,15 @@ public sealed class TapdeckServerOptions
 
     /// <summary>Encrypts the OBS password at rest.</summary>
     public ISecretStore? Secrets { get; set; }
+
+    /// <summary>System audio, for live mic and speaker keys. Null leaves those keys without live state.</summary>
+    public IAudioControl? Audio { get; set; }
+
+    /// <summary>What's playing, for now-playing and play/pause keys.</summary>
+    public INowPlaying? NowPlaying { get; set; }
+
+    /// <summary>Album art the now-playing provider saves, served to phones at /art/.</summary>
+    public string ArtDir => Path.Combine(DataDir, "art");
 }
 
 /// <summary>
@@ -95,6 +105,12 @@ public sealed class TapdeckServer : IAsyncDisposable
         Pairing.DeviceRevoked += (_, _) => _editorEvents.Publish("devices");
         Pairing.CodeChanged += (_, _) => _editorEvents.Publish("pairing");
         States.Changed += (_, _) => _editorEvents.Publish("states");
+        if (options.Audio is not null || options.NowPlaying is not null)
+        {
+            LiveKeys = new LiveKeyStates(options.Audio ?? new NoAudio(), options.NowPlaying ?? new NoNowPlaying(), States, () => Deck);
+            LiveKeys.RefreshNow();
+        }
+
         if (options.Obs is { } obs)
         {
             ObsKeys = new ObsKeyStates(obs, States, () => Deck);
@@ -103,6 +119,8 @@ public sealed class TapdeckServer : IAsyncDisposable
     }
 
     public ObsKeyStates? ObsKeys { get; }
+
+    public LiveKeyStates? LiveKeys { get; }
 
     public event EventHandler<Deck>? DeckUpdated;
 
@@ -153,6 +171,7 @@ public sealed class TapdeckServer : IAsyncDisposable
         _editorEvents.Publish("deck");
         DeckUpdated?.Invoke(this, deck);
         _ = ApplyObsSettingsAsync(onlyIfUsageChanged: true);
+        LiveKeys?.RefreshNow();
         return [];
     }
 
@@ -229,6 +248,8 @@ public sealed class TapdeckServer : IAsyncDisposable
             await _app.DisposeAsync();
             _app = null;
         }
+
+        LiveKeys?.Dispose();
     }
 
     /// <summary>Which port a request came in on decides what it may reach.</summary>
@@ -362,6 +383,14 @@ public sealed class TapdeckServer : IAsyncDisposable
                 "<!doctype html><meta name=viewport content='width=device-width'><title>Tapdeck</title><p>Tapdeck is running, but the deck files are missing. Reinstall Tapdeck.",
                 "text/html"));
         }
+
+        Directory.CreateDirectory(_options.ArtDir);
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PhysicalFileProvider(_options.ArtDir),
+            RequestPath = "/art",
+            OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable",
+        });
 
         var images = Path.Combine(_options.DataDir, "images");
         Directory.CreateDirectory(images);

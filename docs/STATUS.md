@@ -13,10 +13,11 @@ Updated 2026-12-14.
 - #5 Phone deck web app: big-button grid with pages and folders, press feedback and Android haptics, keep-awake (video fallback on HTTP), reconnect with heartbeat, `.local` move so home-screen icons survive IP changes, connection test, dark and light themes, every state designed (not paired, pairing, reconnecting, can't reach the PC, denied, removed). End-to-end tests drive the real app in Edge. Screenshots in `docs/screenshots/`.
 - #6 Action engine: hotkeys (SendInput, Win+L locks the PC), open app/file/folder/URL, media keys, system-wide mic mute (every active mic; unmute restores only the mics Tapdeck muted) and speaker mute and volume (Core Audio), text snippets (Unicode, any language), scripts (cmd or PowerShell, hidden, timeout, last error line on the key), macros with delays. Refuses to type into admin windows and says why. Verified end to end on this PC.
 - #7 OBS integration (obs-websocket v5): switch scene, start/stop/toggle stream and recording, mute a source. Reconnects by itself; OBS keys are greyed out with the reason (not running, WebSocket off, wrong or missing password) and lit for live, recording, current scene and muted source. Password stored encrypted (DPAPI). Tapdeck only connects to OBS when the deck has OBS keys. Tested against a fake OBS server that follows the published protocol.
+- #8 Live state and now playing: mic and speaker keys light up when muted (changes made anywhere in Windows show at once), volume keys show the level, play/pause shows Pause while playing, the now-playing key shows track, artist and album art (Windows media session, 256 px JPEG). Errors show on keys (#4). `--demo` gives fixed state for screenshots so they never show what plays on the PC.
 
 ## Not done
 
-Issues #8 to #13. Next: #8 live state and now playing. Until #6 lands, every press answers "Actions aren't available in this build yet."
+Issues #9 to #13. Next: #9 editor UI. Until #6 lands, every press answers "Actions aren't available in this build yet."
 
 ## Risks
 

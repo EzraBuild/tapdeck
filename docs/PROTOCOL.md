@@ -112,6 +112,7 @@ Every field is optional; a missing field means "as configured".
 | `disabled` + `reason` | OBS isn't running |
 | `label`, `sub` | Track name and artist |
 | `image` | `/art/<hash>.jpg`, album art |
+| `icon` | `builtin:pause` while music plays |
 | `error` | Why the last press failed. Cleared after 8 s or by the next success |
 
 ## The editor API

@@ -65,10 +65,16 @@ internal static class Program
             EditorAssetsDir = Path.Combine(wwwroot, "editor"),
         };
 
-        using var audio = CreateAudio(log);
+        using var realAudio = options.Demo ? null : CreateAudio(log);
+        IAudioControl audio = options.Demo ? new DemoAudio() : realAudio!;
         var obs = new Tapdeck.Core.Obs.ObsClient(loggerFactory.CreateLogger("Tapdeck.Obs"));
         serverOptions.Obs = obs;
         serverOptions.Secrets = new DpapiSecretStore();
+        serverOptions.Audio = audio;
+        var nowPlaying = options.Demo
+            ? DemoNowPlaying.Create(serverOptions.ArtDir)
+            : WindowsNowPlaying.StartAsync(serverOptions.ArtDir, loggerFactory.CreateLogger("Tapdeck.Media")).GetAwaiter().GetResult();
+        serverOptions.NowPlaying = nowPlaying;
         using var engine = new ActionEngine(new WindowsInput(), audio, new WindowsLauncher(), new ScriptRunner(), obs);
         var server = new TapdeckServer(serverOptions, engine, loggerFactory);
         if (server.LoadOutcome is DeckLoadOutcome.RecoveredFromBackup or DeckLoadOutcome.CorruptNoBackup)
@@ -129,6 +135,7 @@ internal static class Program
         {
             server.DisposeAsync().AsTask().GetAwaiter().GetResult();
             obs.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            (nowPlaying as IDisposable)?.Dispose();
         }
     }
 
@@ -169,7 +176,7 @@ internal static class Program
     }
 }
 
-internal sealed record CommandLine(bool Diagnose, bool Headless, string? DataDir, int? DeckPort)
+internal sealed record CommandLine(bool Diagnose, bool Headless, bool Demo, string? DataDir, int? DeckPort)
 {
     public static CommandLine Parse(string[] args)
     {
@@ -183,6 +190,7 @@ internal sealed record CommandLine(bool Diagnose, bool Headless, string? DataDir
         return new CommandLine(
             args.Contains("--diagnose"),
             args.Contains("--headless"),
+            args.Contains("--demo"),
             Value("--data-dir"),
             port is null ? null : int.Parse(port, CultureInfo.InvariantCulture));
     }
@@ -220,6 +228,22 @@ internal static class Diagnostics
         catch (System.Runtime.InteropServices.COMException ex)
         {
             Console.WriteLine("Audio: not available (" + ex.Message + ")");
+        }
+
+        var art = Path.Combine(Path.GetTempPath(), "tapdeck-diagnose-art");
+        var media = WindowsNowPlaying.StartAsync(art, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance).GetAwaiter().GetResult();
+        var now = media.Current;
+        Console.WriteLine(now is null
+            ? "Now playing: nothing"
+            : string.Format(inv, "Now playing: \"{0}\" by {1}, {2}, art={3}, app={4}", now.Title, now.Artist ?? "?", now.Playing ? "playing" : "paused", now.ArtFile ?? "none", now.App));
+        (media as IDisposable)?.Dispose();
+        try
+        {
+            Directory.Delete(art, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Temp folder; Windows cleans it eventually.
         }
 
         return 0;

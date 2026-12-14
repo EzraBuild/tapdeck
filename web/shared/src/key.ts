@@ -97,7 +97,7 @@ export function renderKey(
     el.appendChild(badge);
   }
 
-  const name = iconName(key.icon, lit);
+  const name = iconName(state?.icon ?? key.icon, lit);
   const svg = name ? createIcon(name) : null;
   if (svg) {
     const icon = document.createElement('span');
