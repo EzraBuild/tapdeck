@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TapdeckApp } from '../support/app';
+import { editorApi, putDeck } from '../support/editor';
 
 const SHOTS = resolve(import.meta.dirname, '../../docs/screenshots');
 let app: TapdeckApp;
@@ -9,6 +10,17 @@ let app: TapdeckApp;
 test.beforeAll(async () => {
   mkdirSync(SHOTS, { recursive: true });
   app = await TapdeckApp.start(47950);
+  // The default deck, plus one key whose failure is predictable on any PC: an app that isn't installed.
+  const api = await editorApi(app.editorUrl);
+  const deck = await (await api.get('/api/deck')).json();
+  deck.pages[0].keys[9] = {
+    id: 'oldapp',
+    label: 'Old app',
+    icon: 'builtin:app',
+    action: { type: 'open', target: 'C:\\Nope\\OldApp.exe' },
+  };
+  await putDeck(api, deck);
+  await api.dispose();
 });
 
 test.afterAll(async () => {
@@ -64,9 +76,10 @@ test('a phone pairs with the QR link, shows the deck and reports errors on the k
     expect(new URL(page.url()).hash).toBe('');
     await page.screenshot({ path: resolve(SHOTS, `deck-${width}.png`) });
 
-    await mic.dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', isPrimary: true });
-    await expect(mic).toHaveAttribute('data-error', '');
-    await expect(mic).toContainText("Actions aren't available");
+    const oldApp = page.getByRole('button', { name: /^Old app/ });
+    await oldApp.dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', isPrimary: true });
+    await expect(oldApp).toHaveAttribute('data-error', '');
+    await expect(oldApp).toContainText("Can't find OldApp.exe");
     if (width === 390) await page.screenshot({ path: resolve(SHOTS, 'deck-key-error-390.png') });
 
     expect(problems).toEqual([]);
