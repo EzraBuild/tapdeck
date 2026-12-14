@@ -12,11 +12,13 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ILogger _log;
     private readonly NotifyIcon _icon;
     private readonly SynchronizationContext _ui;
+    private readonly string _dataDir;
 
-    public TrayApp(TapdeckServer server, ILogger log)
+    public TrayApp(TapdeckServer server, ILogger log, string dataDir)
     {
         _server = server;
         _log = log;
+        _dataDir = dataDir;
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         var menu = new ContextMenuStrip();
         menu.Items.Add("Connect a phone", null, (_, _) => OpenEditor("pair"));
@@ -61,12 +63,26 @@ internal sealed class TrayApp : ApplicationContext
             $"{device.Name} can now control this PC. If this wasn't you, remove it in Tapdeck.",
             ToolTipIcon.Info), null);
 
+    /// <summary>Opens the editor window (its own process), or brings it forward if it's open.</summary>
     private void OpenEditor(string? view)
     {
         var url = _server.EditorUrl + (view is null ? "" : "#" + view);
+        var exe = Environment.ProcessPath;
         try
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+            if (exe is null || !exe.EndsWith("Tapdeck.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+                return;
+            }
+
+            var info = new ProcessStartInfo(exe) { UseShellExecute = false };
+            foreach (var arg in new[] { "--editor", "--url", url, "--data-dir", _dataDir })
+            {
+                info.ArgumentList.Add(arg);
+            }
+
+            Process.Start(info)?.Dispose();
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

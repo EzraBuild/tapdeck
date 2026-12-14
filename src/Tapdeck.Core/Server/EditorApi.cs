@@ -141,6 +141,80 @@ internal static class EditorApi
         api.MapGet("/obs/inputs", async (CancellationToken ct) =>
             Results.Json(server.Options.Obs is { } obs ? await obs.InputNamesAsync(ct) : [], ServerJsonContext.Default.IReadOnlyListString));
 
+        api.MapPost("/keys/{id}/test", async (string id, CancellationToken ct) =>
+        {
+            var key = server.Deck.FindKey(id);
+            if (key is null)
+            {
+                return Results.NotFound();
+            }
+
+            var result = await server.TestKeyAsync(key, ct);
+            return Results.Json(new TestResponse(result.Ok, result.Error), ServerJsonContext.Default.TestResponse);
+        });
+
+        api.MapPost("/images", async (HttpRequest request) =>
+        {
+            if (server.Options.Editor.Images is not { } images)
+            {
+                return Errors("Pictures can't be processed on this system.", 501);
+            }
+
+            using var buffer = new MemoryStream();
+            await request.Body.CopyToAsync(buffer);
+            if (buffer.Length == 0 || buffer.Length > 8 * 1024 * 1024)
+            {
+                return Errors("Pick a picture smaller than 8 MB.", 413);
+            }
+
+            var (png, error) = images.Normalize(buffer.ToArray());
+            return png is null ? Errors(error ?? "That picture can't be used.", 422) : SaveIcon(server, png);
+        });
+
+        api.MapPost("/images/from-app", async (HttpRequest request) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync(request.Body, ServerJsonContext.Default.FromAppRequest);
+            if (server.Options.Editor.Images is not { } images || string.IsNullOrWhiteSpace(body?.Path))
+            {
+                return Errors("No app to take the icon from.", 422);
+            }
+
+            var (png, error) = images.FromApp(body.Path);
+            return png is null ? Errors(error ?? "That app has no icon.", 422) : SaveIcon(server, png);
+        });
+
+        api.MapPost("/firewall/allow", () =>
+        {
+            if (server.Options.Editor.FirewallAllow is not { } allow)
+            {
+                return Errors("Tapdeck can't change the firewall on this system.", 501);
+            }
+
+            return allow()
+                ? Results.Json(Status(server), ServerJsonContext.Default.StatusResponse)
+                : Errors("Windows didn't add the rule. If you clicked No, try again and click Yes.", 409);
+        });
+
+        api.MapGet("/settings", () => Results.Json(SettingsView(server), ServerJsonContext.Default.SettingsView));
+
+        api.MapPatch("/settings", async (HttpRequest request) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync(request.Body, ServerJsonContext.Default.SettingsPatch);
+            server.Settings.Update(s =>
+            {
+                if (body?.WifiKeepAwake is { } keepAwake)
+                {
+                    s.WifiKeepAwake = keepAwake;
+                }
+
+                if (body?.StartWithWindows is { } start)
+                {
+                    s.StartWithWindows = start;
+                }
+            });
+            return Results.Json(SettingsView(server), ServerJsonContext.Default.SettingsView);
+        });
+
         api.MapGet("/deck", () => Results.Text(DeckStore.Serialize(server.Deck), "application/json"));
 
         api.MapPut("/deck", async (HttpRequest request) =>
@@ -202,6 +276,29 @@ internal static class EditorApi
         });
     }
 
+    private static IResult Errors(string message, int status) =>
+        Results.Json(new ErrorsResponse([message]), ServerJsonContext.Default.ErrorsResponse, statusCode: status);
+
+    /// <summary>Stores an icon under its content hash: the same picture uploaded twice is stored once.</summary>
+    private static IResult SaveIcon(TapdeckServer server, byte[] png)
+    {
+        var name = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png))[..32].ToLowerInvariant() + ".png";
+        Directory.CreateDirectory(server.Options.ImagesDir);
+        var path = Path.Combine(server.Options.ImagesDir, name);
+        if (!File.Exists(path))
+        {
+            File.WriteAllBytes(path, png);
+        }
+
+        return Results.Json(new IconResponse("image:" + name), ServerJsonContext.Default.IconResponse);
+    }
+
+    internal static SettingsView SettingsView(TapdeckServer server)
+    {
+        var s = server.Settings.Current;
+        return new SettingsView(s.WifiKeepAwake, s.StartWithWindows, server.Options.DeckPort, server.Options.DataDir, server.DeckBackups, server.Options.Editor.Version);
+    }
+
     internal static ObsView ObsView(TapdeckServer server)
     {
         var settings = server.Settings.Current;
@@ -237,7 +334,9 @@ internal static class EditorApi
                 connected.Any(p => p.DeviceId == d.Id && p.Visible))).ToList(),
             server.Options.Networks().Select(c => new NetworkView(c.AdapterId, c.AdapterName, c.Kind.ToString(), c.Address.ToString(), c.LikelyVirtual, c.AdapterId == selected?.AdapterId)).ToList(),
             server.LoadOutcome.ToString(),
-            server.CorruptCopy);
+            server.CorruptCopy,
+            server.Options.Editor.FirewallCheck?.Invoke(),
+            server.Options.Editor.Version);
     }
 
     /// <summary>The QR code as rows of 0 and 1, so the editor can draw it in its own style.</summary>
@@ -276,7 +375,9 @@ internal sealed record StatusResponse(
     IReadOnlyList<DeviceView> Devices,
     IReadOnlyList<NetworkView> Networks,
     string DeckLoad,
-    string? CorruptCopy);
+    string? CorruptCopy,
+    FirewallView? Firewall,
+    string Version);
 
 internal sealed record PcView(string Name, string LocalName, int Port);
 
@@ -289,6 +390,16 @@ internal sealed record NetworkView(string AdapterId, string Name, string Kind, s
 internal sealed record ObsView(bool Available, string Url, bool HasPassword, string Connection, string? Problem, bool Streaming, bool Recording, string? CurrentScene, bool UsedByDeck);
 
 internal sealed record ObsSettingsRequest(string? Url, string? Password, bool? ClearPassword);
+
+internal sealed record TestResponse(bool Ok, string? Error);
+
+internal sealed record IconResponse(string Icon);
+
+internal sealed record FromAppRequest(string? Path);
+
+internal sealed record SettingsView(bool WifiKeepAwake, bool StartWithWindows, int DeckPort, string DataDir, int Backups, string Version);
+
+internal sealed record SettingsPatch(bool? WifiKeepAwake, bool? StartWithWindows);
 
 internal sealed record RenameRequest(string? Name);
 
@@ -308,4 +419,10 @@ internal sealed record ChangedEvent(string T, string Topic);
 [JsonSerializable(typeof(ObsView))]
 [JsonSerializable(typeof(ObsSettingsRequest))]
 [JsonSerializable(typeof(IReadOnlyList<string>))]
+[JsonSerializable(typeof(TestResponse))]
+[JsonSerializable(typeof(IconResponse))]
+[JsonSerializable(typeof(FromAppRequest))]
+[JsonSerializable(typeof(SettingsView))]
+[JsonSerializable(typeof(SettingsPatch))]
+[JsonSerializable(typeof(FirewallView))]
 internal sealed partial class ServerJsonContext : JsonSerializerContext;

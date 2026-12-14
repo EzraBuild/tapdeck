@@ -23,6 +23,11 @@ internal static class Program
             return Diagnostics.Run();
         }
 
+        if (options.Editor)
+        {
+            return EditorWindow.Run(options.Url ?? "", options.DataDir ?? DefaultDataDir());
+        }
+
         using var instance = new Mutex(initiallyOwned: true, options.Headless ? InstanceName + ".Headless." + Environment.ProcessId : InstanceName, out var first);
         if (!first)
         {
@@ -32,7 +37,7 @@ internal static class Program
             return 0;
         }
 
-        var dataDir = options.DataDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tapdeck");
+        var dataDir = options.DataDir ?? DefaultDataDir();
         Directory.CreateDirectory(dataDir);
         var fileLog = new FileLoggerProvider(Path.Combine(dataDir, "logs"));
         using var loggerFactory = LoggerFactory.Create(b =>
@@ -75,6 +80,30 @@ internal static class Program
             ? DemoNowPlaying.Create(serverOptions.ArtDir)
             : WindowsNowPlaying.StartAsync(serverOptions.ArtDir, loggerFactory.CreateLogger("Tapdeck.Media")).GetAwaiter().GetResult();
         serverOptions.NowPlaying = nowPlaying;
+        var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Tapdeck.exe");
+        // Reading the firewall takes up to half a second, and the editor asks often: keep the answer for 10 s.
+        (FirewallView View, DateTime At)? firewallCache = null;
+        serverOptions.Editor = new EditorServices
+        {
+            Images = new WindowsImages(),
+            FirewallCheck = () =>
+            {
+                if (firewallCache is { } cached && DateTime.UtcNow - cached.At < TimeSpan.FromSeconds(10))
+                {
+                    return cached.View;
+                }
+
+                var report = Firewall.Check(exe, deckPort);
+                var view = new FirewallView(report.Verdict.ToString(), report.FirewallOn, report.ActiveProfiles.ToString(), report.Reason, report.Verdict == FirewallVerdict.Blocked);
+                firewallCache = (view, DateTime.UtcNow);
+                return view;
+            },
+            FirewallAllow = () =>
+            {
+                firewallCache = null;
+                return Firewall.RequestAllowRule(exe, deckPort);
+            },
+        };
         using var engine = new ActionEngine(new WindowsInput(), audio, new WindowsLauncher(), new ScriptRunner(), obs);
         var server = new TapdeckServer(serverOptions, engine, loggerFactory);
         if (server.LoadOutcome is DeckLoadOutcome.RecoveredFromBackup or DeckLoadOutcome.CorruptNoBackup)
@@ -110,7 +139,7 @@ internal static class Program
 
             ApplicationConfiguration.Initialize();
             using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-            using var tray = new TrayApp(server, log);
+            using var tray = new TrayApp(server, log, dataDir);
             var watcher = new Thread(() =>
             {
                 while (show.WaitOne())
@@ -138,6 +167,8 @@ internal static class Program
             (nowPlaying as IDisposable)?.Dispose();
         }
     }
+
+    private static string DefaultDataDir() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tapdeck");
 
     /// <summary>Core Audio can fail on a PC with a broken audio stack; the rest of Tapdeck must still run.</summary>
     private static CoreAudio? CreateAudioOrNull(ILogger log)
@@ -176,7 +207,7 @@ internal static class Program
     }
 }
 
-internal sealed record CommandLine(bool Diagnose, bool Headless, bool Demo, string? DataDir, int? DeckPort)
+internal sealed record CommandLine(bool Diagnose, bool Headless, bool Demo, bool Editor, string? Url, string? DataDir, int? DeckPort)
 {
     public static CommandLine Parse(string[] args)
     {
@@ -191,6 +222,8 @@ internal sealed record CommandLine(bool Diagnose, bool Headless, bool Demo, stri
             args.Contains("--diagnose"),
             args.Contains("--headless"),
             args.Contains("--demo"),
+            args.Contains("--editor"),
+            Value("--url"),
             Value("--data-dir"),
             port is null ? null : int.Parse(port, CultureInfo.InvariantCulture));
     }
