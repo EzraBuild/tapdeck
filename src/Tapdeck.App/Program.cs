@@ -1,25 +1,183 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 using Tapdeck.App.Platform;
+using Tapdeck.App.Shell;
+using Tapdeck.Core.Actions;
+using Tapdeck.Core.Model;
 using Tapdeck.Core.Network;
+using Tapdeck.Core.Server;
+using Tapdeck.Core.Storage;
 
 namespace Tapdeck.App;
 
 internal static class Program
 {
+    private const string InstanceName = "Local\\Tapdeck.Instance";
+    private const string ShowEventName = "Local\\Tapdeck.Show";
+
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Length > 0 && args[0] == "--diagnose")
+        var options = CommandLine.Parse(args);
+        if (options.Diagnose)
         {
-            return Diagnose();
+            return Diagnostics.Run();
         }
 
-        ApplicationConfiguration.Initialize();
-        return 0;
+        using var instance = new Mutex(initiallyOwned: true, options.Headless ? InstanceName + ".Headless." + Environment.ProcessId : InstanceName, out var first);
+        if (!first)
+        {
+            // Tapdeck is already running: ask it to show itself and leave.
+            using var show = EventWaitHandle.OpenExisting(ShowEventName);
+            show.Set();
+            return 0;
+        }
+
+        var dataDir = options.DataDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tapdeck");
+        Directory.CreateDirectory(dataDir);
+        var fileLog = new FileLoggerProvider(Path.Combine(dataDir, "logs"));
+        using var loggerFactory = LoggerFactory.Create(b =>
+        {
+            b.SetMinimumLevel(LogLevel.Information);
+            b.AddProvider(fileLog);
+            if (options.Headless)
+            {
+                b.AddSimpleConsole();
+            }
+        });
+        var log = loggerFactory.CreateLogger("Tapdeck");
+
+        var settings = new SettingsStore(dataDir);
+        var deckPort = options.DeckPort ?? PortPicker.Pick(settings.Current.DeckPort);
+        if (options.DeckPort is null && deckPort != settings.Current.DeckPort)
+        {
+            log.LogWarning("Port {Old} is taken; using {New} from now on", settings.Current.DeckPort, deckPort);
+            settings.Update(s => s.DeckPort = deckPort);
+        }
+
+        var editorPort = PortPicker.Pick(deckPort + 10, avoid: [deckPort]);
+        var wwwroot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+        var serverOptions = new TapdeckServerOptions
+        {
+            DataDir = dataDir,
+            DeckPort = deckPort,
+            EditorPort = editorPort,
+            DeckAssetsDir = Path.Combine(wwwroot, "deck"),
+            EditorAssetsDir = Path.Combine(wwwroot, "editor"),
+        };
+
+        var server = new TapdeckServer(serverOptions, new UnavailableActionRunner(), loggerFactory);
+        if (server.LoadOutcome is DeckLoadOutcome.RecoveredFromBackup or DeckLoadOutcome.CorruptNoBackup)
+        {
+            log.LogWarning("deck.json was unreadable ({Outcome}); the broken file is kept at {Path}", server.LoadOutcome, server.CorruptCopy);
+        }
+
+        try
+        {
+            server.StartAsync().GetAwaiter().GetResult();
+        }
+        catch (IOException ex)
+        {
+            log.LogError(ex, "Could not start the server");
+            if (!options.Headless)
+            {
+                MessageBox.Show(
+                    $"Tapdeck couldn't start its server on port {deckPort}.\n\n{ex.Message}\n\nClose other copies of Tapdeck and try again.",
+                    "Tapdeck",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+
+            return 1;
+        }
+
+        try
+        {
+            if (options.Headless)
+            {
+                return RunHeadless(server);
+            }
+
+            ApplicationConfiguration.Initialize();
+            using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+            using var tray = new TrayApp(server, log);
+            var watcher = new Thread(() =>
+            {
+                while (show.WaitOne())
+                {
+                    tray.ShowFromSecondInstance();
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "Tapdeck show listener",
+            };
+            watcher.Start();
+            if (server.LoadOutcome == DeckLoadOutcome.CreatedDefault)
+            {
+                tray.ShowFirstRunHint();
+            }
+
+            Application.Run(tray);
+            return 0;
+        }
+        finally
+        {
+            server.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
     }
 
-    /// <summary>Prints what setup would see on this PC: adapters, firewall, elevation.</summary>
-    private static int Diagnose()
+    /// <summary>Runs without a tray icon, for end-to-end tests. Prints the URLs and stops when stdin closes.</summary>
+    private static int RunHeadless(TapdeckServer server)
+    {
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"deck-port={server.Options.DeckPort}"));
+        Console.WriteLine("editor-url=" + server.EditorUrl);
+        Console.WriteLine("pairing-url=" + server.PairingUrl());
+        Console.WriteLine("ready");
+        Console.Out.Flush();
+        while (Console.ReadLine() is { } line)
+        {
+            if (line == "pairing-url")
+            {
+                Console.WriteLine("pairing-url=" + server.PairingUrl());
+                Console.Out.Flush();
+            }
+        }
+
+        return 0;
+    }
+}
+
+/// <summary>Until the action engine lands (issue #6), every press reports that clearly.</summary>
+internal sealed class UnavailableActionRunner : IActionRunner
+{
+    public Task<ActionResult> RunAsync(Key key, CancellationToken cancellationToken) =>
+        Task.FromResult(ActionResult.Fail("Actions aren't available in this build yet."));
+}
+
+internal sealed record CommandLine(bool Diagnose, bool Headless, string? DataDir, int? DeckPort)
+{
+    public static CommandLine Parse(string[] args)
+    {
+        string? Value(string name)
+        {
+            var i = Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        }
+
+        var port = Value("--deck-port");
+        return new CommandLine(
+            args.Contains("--diagnose"),
+            args.Contains("--headless"),
+            Value("--data-dir"),
+            port is null ? null : int.Parse(port, CultureInfo.InvariantCulture));
+    }
+}
+
+/// <summary>`Tapdeck.exe --diagnose`: prints what setup sees on this PC.</summary>
+internal static class Diagnostics
+{
+    public static int Run()
     {
         var inv = CultureInfo.InvariantCulture;
         Console.WriteLine("Network candidates (first is used for the QR code):");
@@ -31,16 +189,10 @@ internal static class Program
 
         var exe = Environment.ProcessPath ?? "Tapdeck.exe";
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var fw = Firewall.Check(exe, 47800);
+        var fw = Firewall.Check(exe, Settings.DefaultDeckPort);
         Console.WriteLine(string.Format(inv, "Firewall: {0} on {1} (firewall on: {2}) in {3} ms. {4}",
             fw.Verdict, fw.ActiveProfiles, fw.FirewallOn, sw.ElapsedMilliseconds, fw.Reason));
         Console.WriteLine(string.Format(inv, "Tapdeck integrity: {0}", Elevation.Current));
-
-        var levels = System.Diagnostics.Process.GetProcesses()
-            .Select(p => { using (p) { return (p.ProcessName, Level: Elevation.GetIntegrity(p.Id)); } })
-            .GroupBy(x => x.Level)
-            .Select(g => string.Format(inv, "{0}={1}", g.Key, g.Count()));
-        Console.WriteLine("Process integrity levels: " + string.Join(", ", levels));
         var fg = Elevation.GetForegroundTarget();
         Console.WriteLine(fg is null ? "Foreground: none" : string.Format(inv, "Foreground: {0} ({1}) blocked={2}", fg.ProcessName, fg.Integrity, fg.InputBlocked));
         return 0;

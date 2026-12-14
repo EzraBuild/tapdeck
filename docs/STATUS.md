@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-13.
+Updated 2026-12-14.
 
 ## Done
 
@@ -9,10 +9,11 @@ Updated 2026-12-13.
 - #1 Repo, CI, checks and `scripts/merge`.
 - #2 Spike: latency and reconnecting. Go. Software path p95 7 ms; PC Wi-Fi is the risk, fixed with a keep-awake. See `docs/spikes/01-latency-reconnect.md`.
 - #3 Spike: setup friction, elevated windows and memory. Go. Adapter ranking, firewall check with a one-click fix, elevated-window detection. Tray idles at about 10 MB private. Editor runs in its own process. See `docs/spikes/02-setup-elevation.md`.
+- #4 PC server and pairing protocol: Kestrel on the LAN for phones and on 127.0.0.1 for the editor, one-time QR codes, per-phone keys (hashed), revoke, tray notification, rate limits, Host and Origin checks, deck backups with recovery. Protocol in `docs/PROTOCOL.md`.
 
 ## Not done
 
-Issues #4 to #13. Next: #4 PC server and pairing protocol.
+Issues #5 to #13. Next: #5 phone deck web app. Until #6 lands, every press answers "Actions aren't available in this build yet."
 
 ## Risks
 

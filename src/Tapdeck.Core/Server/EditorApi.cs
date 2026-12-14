@@ -1,0 +1,247 @@
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Channels;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using QRCoder;
+using Tapdeck.Core.Model;
+using Tapdeck.Core.Storage;
+
+namespace Tapdeck.Core.Server;
+
+/// <summary>Tells open editors that something changed, so they fetch the status again.</summary>
+public sealed class EditorEvents
+{
+    private readonly List<Channel<string>> _subscribers = [];
+
+    public Channel<string> Subscribe()
+    {
+        var channel = Channel.CreateBounded<string>(new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropOldest });
+        lock (_subscribers)
+        {
+            _subscribers.Add(channel);
+        }
+
+        return channel;
+    }
+
+    public void Unsubscribe(Channel<string> channel)
+    {
+        lock (_subscribers)
+        {
+            _subscribers.Remove(channel);
+        }
+    }
+
+    public void Publish(string topic)
+    {
+        lock (_subscribers)
+        {
+            foreach (var s in _subscribers)
+            {
+                s.Writer.TryWrite(topic);
+            }
+        }
+    }
+}
+
+/// <summary>The editor's HTTP API. Reachable only on 127.0.0.1 with the per-run editor cookie.</summary>
+internal static class EditorApi
+{
+    public static void Map(WebApplication app, TapdeckServer server)
+    {
+        var api = app.MapGroup("/api").AddEndpointFilter(async (ctx, next) =>
+        {
+            var http = ctx.HttpContext;
+            if (http.Connection.LocalPort != server.Options.EditorPort)
+            {
+                return Results.NotFound();
+            }
+
+            // SameSite=Strict already keeps other sites' requests cookie-less; this also refuses any cross-origin write.
+            var origin = http.Request.Headers.Origin.ToString();
+            if (!HttpMethods.IsGet(http.Request.Method) && origin.Length > 0 && !RequestGuards.IsSameOrigin(origin, http.Request.Host.Value))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            return await next(ctx);
+        });
+
+        api.MapGet("/status", () => Results.Json(Status(server), ServerJsonContext.Default.StatusResponse));
+
+        api.MapPost("/pairing/refresh", () =>
+        {
+            server.Pairing.NewCode();
+            return Results.Json(Status(server), ServerJsonContext.Default.StatusResponse);
+        });
+
+        api.MapDelete("/devices/{id}", (string id) =>
+            server.Pairing.Revoke(id) ? Results.NoContent() : Results.NotFound());
+
+        api.MapPatch("/devices/{id}", async (string id, HttpRequest request) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync(request.Body, ServerJsonContext.Default.RenameRequest);
+            return body?.Name is { } name && server.Pairing.Rename(id, name) ? Results.NoContent() : Results.NotFound();
+        });
+
+        api.MapPost("/network", async (HttpRequest request) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync(request.Body, ServerJsonContext.Default.NetworkRequest);
+            if (body?.AdapterId is { } adapterId && server.Options.Networks().All(c => c.AdapterId != adapterId))
+            {
+                return Results.BadRequest();
+            }
+
+            server.Settings.Update(s => s.AdapterId = body?.AdapterId);
+            server.EditorEvents.Publish("pairing");
+            return Results.Json(Status(server), ServerJsonContext.Default.StatusResponse);
+        });
+
+        api.MapGet("/deck", () => Results.Text(DeckStore.Serialize(server.Deck), "application/json"));
+
+        api.MapPut("/deck", async (HttpRequest request) =>
+        {
+            Deck? deck;
+            try
+            {
+                using var reader = new StreamReader(request.Body, Encoding.UTF8);
+                deck = DeckStore.Deserialize(await reader.ReadToEndAsync());
+            }
+            catch (JsonException ex)
+            {
+                return Results.Json(new ErrorsResponse([$"The deck could not be read: {ex.Message}"]), ServerJsonContext.Default.ErrorsResponse, statusCode: 400);
+            }
+
+            if (deck is null)
+            {
+                return Results.Json(new ErrorsResponse(["The deck is empty."]), ServerJsonContext.Default.ErrorsResponse, statusCode: 400);
+            }
+
+            var errors = server.UpdateDeck(deck);
+            return errors.Count == 0
+                ? Results.Json(new ErrorsResponse([]), ServerJsonContext.Default.ErrorsResponse)
+                : Results.Json(new ErrorsResponse(errors), ServerJsonContext.Default.ErrorsResponse, statusCode: 422);
+        });
+
+        api.MapGet("/events", async (HttpContext ctx) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest || !RequestGuards.IsSameOrigin(ctx.Request.Headers.Origin, ctx.Request.Host.Value))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+            var channel = server.EditorEvents.Subscribe();
+            try
+            {
+                var receive = DrainAsync(socket, ctx.RequestAborted);
+                await foreach (var topic in channel.Reader.ReadAllAsync(ctx.RequestAborted))
+                {
+                    if (socket.State != WebSocketState.Open || receive.IsCompleted)
+                    {
+                        break;
+                    }
+
+                    var json = JsonSerializer.Serialize(new ChangedEvent("changed", topic), ServerJsonContext.Default.ChangedEvent);
+                    await socket.SendAsync(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text, true, ctx.RequestAborted);
+                }
+            }
+            catch (Exception ex) when (ex is WebSocketException or OperationCanceledException)
+            {
+                // The editor closed.
+            }
+            finally
+            {
+                server.EditorEvents.Unsubscribe(channel);
+            }
+        });
+    }
+
+    internal static StatusResponse Status(TapdeckServer server)
+    {
+        var code = server.Pairing.CurrentCode;
+        var url = server.PairingUrl();
+        var selected = server.SelectedNetwork();
+        var connected = server.Phones.Phones;
+        return new StatusResponse(
+            new PcView(server.Options.PcName, server.Options.LocalName, server.Options.DeckPort),
+            new PairingView(url, code.ExpiresAt, url is null ? [] : QrRows(url)),
+            server.Pairing.Devices.Select(d => new DeviceView(
+                d.Id,
+                d.Name,
+                d.PairedAt,
+                d.LastSeenAt,
+                d.LastAddress,
+                connected.Any(p => p.DeviceId == d.Id),
+                connected.Any(p => p.DeviceId == d.Id && p.Visible))).ToList(),
+            server.Options.Networks().Select(c => new NetworkView(c.AdapterId, c.AdapterName, c.Kind.ToString(), c.Address.ToString(), c.LikelyVirtual, c.AdapterId == selected?.AdapterId)).ToList(),
+            server.LoadOutcome.ToString(),
+            server.CorruptCopy);
+    }
+
+    /// <summary>The QR code as rows of 0 and 1, so the editor can draw it in its own style.</summary>
+    internal static IReadOnlyList<string> QrRows(string text)
+    {
+        using var data = QRCodeGenerator.GenerateQrCode(text, QRCodeGenerator.ECCLevel.M);
+        return data.ModuleMatrix.Select(row =>
+        {
+            var sb = new StringBuilder(row.Length);
+            for (var i = 0; i < row.Length; i++)
+            {
+                sb.Append(row[i] ? '1' : '0');
+            }
+
+            return sb.ToString();
+        }).ToList();
+    }
+
+    private static async Task DrainAsync(WebSocket socket, CancellationToken ct)
+    {
+        var buffer = new byte[256];
+        while (socket.State == WebSocketState.Open)
+        {
+            var result = await socket.ReceiveAsync(buffer, ct);
+            if (result.MessageType == WebSocketMessageType.Close)
+            {
+                return;
+            }
+        }
+    }
+}
+
+internal sealed record StatusResponse(
+    PcView Pc,
+    PairingView Pairing,
+    IReadOnlyList<DeviceView> Devices,
+    IReadOnlyList<NetworkView> Networks,
+    string DeckLoad,
+    string? CorruptCopy);
+
+internal sealed record PcView(string Name, string LocalName, int Port);
+
+internal sealed record PairingView(string? Url, DateTimeOffset ExpiresAt, IReadOnlyList<string> Qr);
+
+internal sealed record DeviceView(string Id, string Name, DateTimeOffset PairedAt, DateTimeOffset? LastSeenAt, string? LastAddress, bool Connected, bool Visible);
+
+internal sealed record NetworkView(string AdapterId, string Name, string Kind, string Address, bool LikelyVirtual, bool Selected);
+
+internal sealed record RenameRequest(string? Name);
+
+internal sealed record NetworkRequest(string? AdapterId);
+
+internal sealed record ErrorsResponse(IReadOnlyList<string> Errors);
+
+internal sealed record ChangedEvent(string T, string Topic);
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true)]
+[JsonSerializable(typeof(StatusResponse))]
+[JsonSerializable(typeof(RenameRequest))]
+[JsonSerializable(typeof(NetworkRequest))]
+[JsonSerializable(typeof(ErrorsResponse))]
+[JsonSerializable(typeof(ChangedEvent))]
+[JsonSerializable(typeof(PingResponse))]
+internal sealed partial class ServerJsonContext : JsonSerializerContext;
