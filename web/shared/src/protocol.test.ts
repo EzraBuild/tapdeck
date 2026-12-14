@@ -15,3 +15,15 @@ describe('parseServerMessage', () => {
     expect(parseServerMessage(42)).toBeNull();
   });
 });
+
+describe('imageFile', () => {
+  it('accepts only hashed png names', async () => {
+    const { imageFile } = await import('./key');
+    expect(imageFile('image:3b8d8494ad3b44ec165aa1ec2e8cf77c.png')).toBe(
+      '3b8d8494ad3b44ec165aa1ec2e8cf77c.png',
+    );
+    expect(imageFile('image:../../secret.png')).toBeNull();
+    expect(imageFile('image:x.svg')).toBeNull();
+    expect(imageFile('builtin:mic')).toBeNull();
+  });
+});

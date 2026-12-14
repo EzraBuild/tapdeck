@@ -61,6 +61,12 @@ public sealed class TapdeckServerOptions
 
     /// <summary>Album art the now-playing provider saves, served to phones at /art/.</summary>
     public string ArtDir => Path.Combine(DataDir, "art");
+
+    /// <summary>Uploaded and app icons, served at /img/.</summary>
+    public string ImagesDir => Path.Combine(DataDir, "images");
+
+    /// <summary>Image processing, firewall and version info for the editor.</summary>
+    public EditorServices Editor { get; set; } = new();
 }
 
 /// <summary>
@@ -77,6 +83,8 @@ public sealed class TapdeckServer : IAsyncDisposable
     private readonly ILogger _log;
     private readonly object _gate = new();
     private readonly EditorEvents _editorEvents = new();
+    private readonly IActionRunner _actions;
+    private readonly WifiKeepAwake _keepAwake;
     private WebApplication? _app;
     private Deck _deck;
 
@@ -88,6 +96,7 @@ public sealed class TapdeckServer : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options;
+        _actions = actions;
         _loggerFactory = loggerFactory ?? Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;
         _log = _loggerFactory.CreateLogger("Tapdeck.Server");
         Directory.CreateDirectory(options.DataDir);
@@ -100,7 +109,15 @@ public sealed class TapdeckServer : IAsyncDisposable
         LoadOutcome = outcome;
         CorruptCopy = corruptCopy;
         Phones = new PhoneHub(Pairing, actions, States, () => Deck, PcInfo, _loggerFactory.CreateLogger("Tapdeck.Phones"), options.PhoneIdleTimeout, time);
-        Phones.PhonesChanged += (_, _) => _editorEvents.Publish("phones");
+        _keepAwake = new WifiKeepAwake(
+            () => Settings.Current.WifiKeepAwake && Phones.AnyVisible,
+            () => SelectedNetwork() is { Kind: NetworkKind.WiFi, Gateway: { } gateway } ? gateway : null);
+        Phones.PhonesChanged += (_, _) =>
+        {
+            _editorEvents.Publish("phones");
+            _keepAwake.Update();
+        };
+        Settings.Changed += (_, _) => _keepAwake.Update();
         Pairing.DevicePaired += (_, _) => _editorEvents.Publish("devices");
         Pairing.DeviceRevoked += (_, _) => _editorEvents.Publish("devices");
         Pairing.CodeChanged += (_, _) => _editorEvents.Publish("pairing");
@@ -122,6 +139,12 @@ public sealed class TapdeckServer : IAsyncDisposable
 
     public LiveKeyStates? LiveKeys { get; }
 
+    /// <summary>True while the Wi-Fi keep-awake is sending (a deck is visible on a Wi-Fi network).</summary>
+    public bool KeepingWifiAwake => _keepAwake.Running;
+
+    /// <summary>Runs a key's action from the editor's "Test on this PC" button.</summary>
+    public Task<ActionResult> TestKeyAsync(Key key, CancellationToken cancellationToken) => _actions.RunAsync(key, cancellationToken);
+
     public event EventHandler<Deck>? DeckUpdated;
 
     public TapdeckServerOptions Options => _options;
@@ -139,6 +162,8 @@ public sealed class TapdeckServer : IAsyncDisposable
     public string? CorruptCopy { get; }
 
     public EditorEvents EditorEvents => _editorEvents;
+
+    public int DeckBackups => _deckStore.Backups().Count;
 
     public Deck Deck
     {
@@ -250,6 +275,7 @@ public sealed class TapdeckServer : IAsyncDisposable
         }
 
         LiveKeys?.Dispose();
+        _keepAwake.Dispose();
     }
 
     /// <summary>Which port a request came in on decides what it may reach.</summary>
@@ -281,6 +307,12 @@ public sealed class TapdeckServer : IAsyncDisposable
             }
 
             if (path.StartsWith("/api/", StringComparison.Ordinal))
+            {
+                return HasEditorCookie(ctx) ? next(ctx) : Reject(ctx, StatusCodes.Status401Unauthorized);
+            }
+
+            // The editor previews keys with the same icons and album art the phone sees.
+            if (path.StartsWith("/img/", StringComparison.Ordinal) || path.StartsWith("/art/", StringComparison.Ordinal))
             {
                 return HasEditorCookie(ctx) ? next(ctx) : Reject(ctx, StatusCodes.Status401Unauthorized);
             }
@@ -392,7 +424,7 @@ public sealed class TapdeckServer : IAsyncDisposable
             OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable",
         });
 
-        var images = Path.Combine(_options.DataDir, "images");
+        var images = _options.ImagesDir;
         Directory.CreateDirectory(images);
         app.UseStaticFiles(new StaticFileOptions
         {

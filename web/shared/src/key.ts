@@ -14,6 +14,12 @@ export function inkFor(hex: string | undefined): 'dark' | 'light' {
   return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? 'dark' : 'light';
 }
 
+/** "image:<hash>.png" from an upload or an app icon. Only safe file names pass. */
+export function imageFile(icon: string | undefined | null): string | null {
+  const m = /^image:([a-f0-9]{16,64}\.png)$/.exec(icon ?? '');
+  return m ? (m[1] as string) : null;
+}
+
 /** What a screen reader says for a key: its label plus its live state. */
 export function describeKey(key: PhoneKey, state: KeyState | undefined): string {
   const parts = [state?.label || key.label || 'Unnamed key'];
@@ -97,9 +103,18 @@ export function renderKey(
     el.appendChild(badge);
   }
 
-  const name = iconName(state?.icon ?? key.icon, lit);
+  const iconRef = state?.icon ?? key.icon;
+  const name = iconName(iconRef, lit);
   const svg = name ? createIcon(name) : null;
-  if (svg) {
+  const picture = imageFile(iconRef);
+  if (picture && !state?.image) {
+    const img = document.createElement('img');
+    img.className = 'td-key__img';
+    img.src = `/img/${picture}`;
+    img.alt = '';
+    img.draggable = false;
+    el.appendChild(img);
+  } else if (svg) {
     const icon = document.createElement('span');
     icon.className = 'td-key__icon';
     icon.appendChild(svg);

@@ -14,10 +14,11 @@ Updated 2026-12-14.
 - #6 Action engine: hotkeys (SendInput, Win+L locks the PC), open app/file/folder/URL, media keys, system-wide mic mute (every active mic; unmute restores only the mics Tapdeck muted) and speaker mute and volume (Core Audio), text snippets (Unicode, any language), scripts (cmd or PowerShell, hidden, timeout, last error line on the key), macros with delays. Refuses to type into admin windows and says why. Verified end to end on this PC.
 - #7 OBS integration (obs-websocket v5): switch scene, start/stop/toggle stream and recording, mute a source. Reconnects by itself; OBS keys are greyed out with the reason (not running, WebSocket off, wrong or missing password) and lit for live, recording, current scene and muted source. Password stored encrypted (DPAPI). Tapdeck only connects to OBS when the deck has OBS keys. Tested against a fake OBS server that follows the published protocol.
 - #8 Live state and now playing: mic and speaker keys light up when muted (changes made anywhere in Windows show at once), volume keys show the level, play/pause shows Pause while playing, the now-playing key shows track, artist and album art (Windows media session, 256 px JPEG). Errors show on keys (#4). `--demo` gives fixed state for screenshots so they never show what plays on the PC.
+- #9 Editor UI (Svelte, in its own WebView2 window process, dark title bar; falls back to the browser): numbered rail (Deck, Phones, OBS, Templates, Settings), pages and folders, drag-and-drop grid (Alt+arrows on the keyboard), inspector for label, colour, icon (built-in, upload, or the app's own icon) and every action type, hotkey recorder, macro steps, Test on this PC, autosave with errors shown. Phones: QR code, network picker, firewall check with a one-click fix, paired phones with rename and remove. OBS settings. Settings, including the Wi-Fi keep-awake (spike 01) that now runs while a deck is on screen.
 
 ## Not done
 
-Issues #9 to #13. Next: #9 editor UI. Until #6 lands, every press answers "Actions aren't available in this build yet."
+Issues #10 to #13. Next: #10 templates. Until #6 lands, every press answers "Actions aren't available in this build yet."
 
 ## Risks
 

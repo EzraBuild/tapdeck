@@ -53,6 +53,13 @@
   height: var(--icon-size, 28px);
 }
 
+.td-key__img {
+  width: calc(var(--icon-size, 28px) * 1.5);
+  height: calc(var(--icon-size, 28px) * 1.5);
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .td-key__label {
   max-width: 100%;
   font-size: 13px;

@@ -128,3 +128,11 @@ Only on `127.0.0.1:<deck port + 10>`, and only with the cookie set by the URL th
 | `POST /api/network` | Choose the adapter for the QR code |
 | `GET /api/deck`, `PUT /api/deck` | Read or save the full deck. Invalid decks get 422 with the problems |
 | `GET /api/events` (WebSocket) | `{t:"changed", topic}` when something changes |
+| `POST /api/keys/{id}/test` | Run a key's action now ("Test on this PC") |
+| `POST /api/images` | Upload a picture (PNG, JPEG, GIF, BMP; no SVG); stored as a ≤256 px PNG, returns `image:<hash>.png` |
+| `POST /api/images/from-app` | Take the icon Windows shows for an app or file |
+| `GET /api/obs`, `PUT /api/obs`, `GET /api/obs/scenes`, `GET /api/obs/inputs` | OBS address and password (stored encrypted), status, pickers |
+| `POST /api/firewall/allow` | One UAC prompt: allow phones on the local subnet through Windows Firewall |
+| `GET /api/settings`, `PATCH /api/settings` | Wi-Fi keep-awake, start with Windows, port, data folder, version |
+
+Key icons: `builtin:<name>` (the shared set), or `image:<sha256 prefix>.png` served at `/img/` (deck port, and the editor port with its cookie). Album art is at `/art/`.

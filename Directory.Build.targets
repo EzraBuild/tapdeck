@@ -1,0 +1,8 @@
+<Project>
+  <!-- WebView2 always references its WPF control too; Tapdeck is WinForms only, so drop it everywhere. -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>
