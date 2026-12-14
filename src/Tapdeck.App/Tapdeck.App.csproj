@@ -8,10 +8,19 @@
     <RootNamespace>Tapdeck.App</RootNamespace>
     <AssemblyName>Tapdeck</AssemblyName>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Tapdeck.Core\Tapdeck.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The built phone deck and editor (pnpm build) ship next to Tapdeck.exe in wwwroot. -->
+  <ItemGroup>
+    <Content Include="..\..\web\deck\dist\**\*" Link="wwwroot\deck\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\web\editor\dist\**\*" Link="wwwroot\editor\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
