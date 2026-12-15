@@ -15,10 +15,11 @@ Updated 2026-12-14.
 - #7 OBS integration (obs-websocket v5): switch scene, start/stop/toggle stream and recording, mute a source. Reconnects by itself; OBS keys are greyed out with the reason (not running, WebSocket off, wrong or missing password) and lit for live, recording, current scene and muted source. Password stored encrypted (DPAPI). Tapdeck only connects to OBS when the deck has OBS keys. Tested against a fake OBS server that follows the published protocol.
 - #8 Live state and now playing: mic and speaker keys light up when muted (changes made anywhere in Windows show at once), volume keys show the level, play/pause shows Pause while playing, the now-playing key shows track, artist and album art (Windows media session, 256 px JPEG). Errors show on keys (#4). `--demo` gives fixed state for screenshots so they never show what plays on the PC.
 - #9 Editor UI (Svelte, in its own WebView2 window process, dark title bar; falls back to the browser): numbered rail (Deck, Phones, OBS, Templates, Settings), pages and folders, drag-and-drop grid (Alt+arrows on the keyboard), inspector for label, colour, icon (built-in, upload, or the app's own icon) and every action type, hotkey recorder, macro steps, Test on this PC, autosave with errors shown. Phones: QR code, network picker, firewall check with a one-click fix, paired phones with rename and remove. OBS settings. Settings, including the Wi-Fi keep-awake (spike 01) that now runs while a deck is on screen.
+- #10 Templates: Streamer (OBS live, record, scenes, sources, lights follow OBS), Developer (git pull, git status, tests, open repo, editor shortcuts), Meetings (mute every app at once, Teams/Zoom/Meet folders with each app's camera, raise hand and leave), Music (now playing, transport, volume presets). Add as a page or replace the deck. lenso camera folder (start, stop, lens, zoom) through lenso's local API; Hush works with the Mute key because both use the system microphone.
 
 ## Not done
 
-Issues #10 to #13. Next: #10 templates. Until #6 lands, every press answers "Actions aren't available in this build yet."
+Issues #11 to #13. Next: #11 installer, auto-update and tray. Until #6 lands, every press answers "Actions aren't available in this build yet."
 
 ## Risks
 
@@ -29,6 +30,8 @@ Issues #10 to #13. Next: #10 templates. Until #6 lands, every press answers "Act
 
 ## What Ezra must do
 
+- Templates point at default names: OBS scenes Main, BRB, Ending and sources Mic/Aux, Desktop Audio; the Developer repo path is %USERPROFILE%\code\my-project. Each template says so when added.
+- Hush's own hotkey isn't in a template because it's set by the user. If you want one, add a Hotkey key with it.
 - When OBS is installed: in OBS, Tools > WebSocket Server Settings > Enable, then put the password in Tapdeck (editor, issue #9). OBS isn't installed on this PC, so it was tested against a protocol-accurate fake, not real OBS.
 
 - Later, on your phones: run the deck's "Test connection" (p95 must be under 50 ms), lock and unlock, and check the screen stays on. Listed in `docs/spikes/01-latency-reconnect.md`.

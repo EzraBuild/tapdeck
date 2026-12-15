@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using QRCoder;
 using Tapdeck.Core.Model;
 using Tapdeck.Core.Storage;
+using Tapdeck.Core.Templates;
 
 namespace Tapdeck.Core.Server;
 
@@ -215,6 +216,31 @@ internal static class EditorApi
             return Results.Json(SettingsView(server), ServerJsonContext.Default.SettingsView);
         });
 
+        api.MapGet("/templates", () => Results.Json(
+            TemplateCatalog.All.Select(t => new TemplateView(t.Id, t.Name, t.Description, t.SetupNote, Protocol.PhoneView.From(new Deck { Columns = 3, Rows = 4, Pages = [.. t.Pages] }).Pages)).ToList(),
+            ServerJsonContext.Default.ListTemplateView));
+
+        api.MapPost("/templates/{id}/apply", async (string id, HttpRequest request) =>
+        {
+            var template = TemplateCatalog.Find(id);
+            if (template is null)
+            {
+                return Results.NotFound();
+            }
+
+            var body = await JsonSerializer.DeserializeAsync(request.Body, ServerJsonContext.Default.ApplyTemplateRequest);
+            var result = TemplateApplier.Apply(server.Deck, template, body?.Replace == true);
+            if (result.Deck is null)
+            {
+                return Errors(result.Error ?? "The template couldn't be added.", 422);
+            }
+
+            var errors = server.UpdateDeck(result.Deck);
+            return errors.Count > 0
+                ? Results.Json(new ErrorsResponse(errors), ServerJsonContext.Default.ErrorsResponse, statusCode: 422)
+                : Results.Json(new ApplyTemplateResponse(result.FirstPageId, template.SetupNote), ServerJsonContext.Default.ApplyTemplateResponse);
+        });
+
         api.MapGet("/deck", () => Results.Text(DeckStore.Serialize(server.Deck), "application/json"));
 
         api.MapPut("/deck", async (HttpRequest request) =>
@@ -393,6 +419,12 @@ internal sealed record ObsSettingsRequest(string? Url, string? Password, bool? C
 
 internal sealed record TestResponse(bool Ok, string? Error);
 
+internal sealed record TemplateView(string Id, string Name, string Description, string? SetupNote, IReadOnlyList<Protocol.PhonePage> Pages);
+
+internal sealed record ApplyTemplateRequest(bool? Replace);
+
+internal sealed record ApplyTemplateResponse(string? PageId, string? SetupNote);
+
 internal sealed record IconResponse(string Icon);
 
 internal sealed record FromAppRequest(string? Path);
@@ -420,6 +452,9 @@ internal sealed record ChangedEvent(string T, string Topic);
 [JsonSerializable(typeof(ObsSettingsRequest))]
 [JsonSerializable(typeof(IReadOnlyList<string>))]
 [JsonSerializable(typeof(TestResponse))]
+[JsonSerializable(typeof(List<TemplateView>))]
+[JsonSerializable(typeof(ApplyTemplateRequest))]
+[JsonSerializable(typeof(ApplyTemplateResponse))]
 [JsonSerializable(typeof(IconResponse))]
 [JsonSerializable(typeof(FromAppRequest))]
 [JsonSerializable(typeof(SettingsView))]

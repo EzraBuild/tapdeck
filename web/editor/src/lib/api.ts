@@ -1,3 +1,4 @@
+import type { PhonePage } from '@tapdeck/shared';
 import type { Deck } from './model';
 
 export interface DeviceView {
@@ -57,6 +58,14 @@ export interface SettingsView {
   dataDir: string;
   backups: number;
   version: string;
+}
+
+export interface TemplateView {
+  id: string;
+  name: string;
+  description: string;
+  setupNote?: string | null;
+  pages: PhonePage[];
 }
 
 export class ApiError extends Error {
@@ -126,6 +135,13 @@ export const api = {
   },
   iconFromApp: (path: string) => call<{ icon: string }>('POST', '/api/images/from-app', { path }),
   settings: () => call<SettingsView>('GET', '/api/settings'),
+  templates: () => call<TemplateView[]>('GET', '/api/templates'),
+  applyTemplate: (id: string, replace: boolean) =>
+    call<{ pageId?: string | null; setupNote?: string | null }>(
+      'POST',
+      `/api/templates/${encodeURIComponent(id)}/apply`,
+      { replace },
+    ),
   saveSettings: (patch: Partial<SettingsView>) =>
     call<SettingsView>('PATCH', '/api/settings', patch),
 };
