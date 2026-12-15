@@ -35,13 +35,14 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 
 - macOS and Linux, remote access, per-app profiles, plugin marketplace (v1.5 / v2 per the brief).
 - Real-OBS verification and the second phone type (below).
-- Nothing is public: no release, no deploy, no posts.
+- Public since 2026-12-15: the repo, and release v0.1.0 on GitHub Releases (installer, portable zip, update feed). The landing page isn't hosted anywhere and nothing has been posted.
 
 ## Risks
 
 - Tested on one real phone (installed app: pairing, media keys, p95 22 ms, works right away after unlock). Not yet on the other phone type, and iOS 15 specifically is unverified; keeping the screen awake over plain HTTP relies on a video fallback.
 - Several open-source projects already pitch "scan a QR code, no app" (PocketDeck, OmniPanel, WebDeck); Macro Deck 3 is strong. We must win on measured setup time, latency, memory, live state and design.
-- Updates come from GitHub Releases of a private repo: installed copies can't update until it's public (they fail quietly and retry).
+- Ezra's own PC runs a 0.1.1 test build from the installer smoke test, so it ignores 0.1.0 and updates from the next release. Give the next release a version above 0.1.1 (Version in `Directory.Build.props`, the CI smoke test and `scripts/package`).
+- No license file: the code is visible but not licensed for reuse.
 - Installer is 92.7 MB (bundled .NET runtime incl. WPF, plus the Windows SDK projection for now playing).
 - The firewall "blocked" path is unit-tested only: Windows Firewall is off on this PC.
 
@@ -50,6 +51,6 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 1. **Phones:** done on one phone (2026-12-15). Still nice to have: the other phone type, a check that the screen stays on, and a stopwatch first run.
 2. **With OBS installed:** OBS → Tools → WebSocket Server Settings → Enable, paste the password in Tapdeck (03 · OBS), add the Streamer template, rename scenes to yours, try Go live and BRB.
 3. **On a PC with Windows Firewall on:** check that the "Phones can't reach this PC yet" warning and the "Allow phones on this network" button work.
-4. **Decide:** make the repo public and publish a release (updates and the Download button depend on it); buy a code-signing certificate (or Azure Artifact Signing) to drop the SmartScreen warning; where to host the landing page (`pnpm --filter @tapdeck/site build`, static files in `web/site/dist`).
+4. **Decide:** buy a code-signing certificate (or Azure Artifact Signing) to drop the SmartScreen warning; where to host the landing page (`pnpm --filter @tapdeck/site build`, static files in `web/site/dist`); whether to add a license (MIT, or none).
 5. **Before posting:** confirm each subreddit's rules on its sidebar and message the mods where `docs/launch/reddit.md` says so.
 6. Templates use default names (OBS scenes Main, BRB, Ending; sources Mic/Aux, Desktop Audio; repo `%USERPROFILE%\code\my-project`). Hush's own hotkey isn't in a template; add a Hotkey key with it if you want one.
