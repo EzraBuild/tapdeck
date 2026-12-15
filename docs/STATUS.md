@@ -18,7 +18,7 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 - #11 Installer (Velopack, per user, self-contained), start with Windows, auto-update with small deltas, tray menu, firewall warning. Install guide: `docs/INSTALL.md`.
 - #12 Tests and measured budgets: `docs/MEASUREMENTS.md`. 193 .NET tests, 26 web unit tests, 12 end-to-end tests.
 - #13 Landing page (`web/site`, shows the real deck), README, launch kit drafts (`docs/launch/`).
-- #35 Landing page rebuilt in the house design: live deck with Stream/Meetings/Music/Code tabs and a log of what the PC does, an isometric desk for How it works (Install, Scan, Tap), works-with strip, key cards, the four templates, measured numbers (22 ms from a real phone), the wire format, FAQ. Direct download of the latest installer. Not hosted anywhere yet.
+- #35 Landing page rebuilt in the house design: live deck with Stream/Meetings/Music/Code tabs and a log of what the PC does, an isometric desk for How it works (Install, Scan, Tap), works-with strip, key cards, the four templates, measured numbers (22 ms from a real phone), the wire format, FAQ. Direct download of the latest installer.
 
 ## Definition of done
 
@@ -36,7 +36,7 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 
 - macOS and Linux, remote access, per-app profiles, plugin marketplace (v1.5 / v2 per the brief).
 - Real-OBS verification and the second phone type (below).
-- Public since 2026-12-15 under the MIT license: the repo, and release v0.1.0 on GitHub Releases (installer, portable zip, update feed). The landing page isn't hosted anywhere and nothing has been posted.
+- Public since 2026-12-15 under the MIT license: the repo, and release v0.1.0 on GitHub Releases (installer, portable zip, update feed). The landing page is live at https://tapdeck-one.vercel.app (Vercel Hobby, deploys from `main`; PRs get preview builds). Nothing has been posted.
 
 ## Risks
 
@@ -51,6 +51,6 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 1. **Phones:** done on one phone (2026-12-15). Still nice to have: the other phone type, a check that the screen stays on, and a stopwatch first run.
 2. **With OBS installed:** OBS → Tools → WebSocket Server Settings → Enable, paste the password in Tapdeck (03 · OBS), add the Streamer template, rename scenes to yours, try Go live and BRB.
 3. **On a PC with Windows Firewall on:** check that the "Phones can't reach this PC yet" warning and the "Allow phones on this network" button work.
-4. **Decide:** buy a code-signing certificate (or Azure Artifact Signing) to drop the SmartScreen warning; where to host the landing page (`pnpm --filter @tapdeck/site build`, static files in `web/site/dist`).
+4. **Decide:** buy a code-signing certificate (or Azure Artifact Signing) to drop the SmartScreen warning; optionally a custom domain for the landing page (now on tapdeck-one.vercel.app).
 5. **Before posting:** confirm each subreddit's rules on its sidebar and message the mods where `docs/launch/reddit.md` says so.
 6. Templates use default names (OBS scenes Main, BRB, Ending; sources Mic/Aux, Desktop Audio; repo `%USERPROFILE%\code\my-project`). Hush's own hotkey isn't in a template; add a Hotkey key with it if you want one.

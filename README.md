@@ -2,6 +2,8 @@
 
 Your phone becomes a free Stream Deck for your PC. No app to install.
 
+**[tapdeck-one.vercel.app](https://tapdeck-one.vercel.app)** · [Download for Windows](https://github.com/EzraBuild/tapdeck/releases/latest/download/Tapdeck-win-Setup.exe)
+
 1. Install Tapdeck on Windows. It lives in the system tray.
 2. Scan the QR code with any phone. A grid of big buttons opens in the browser.
 3. Tap. Mute your mic, switch OBS scenes, open apps, run shortcuts. Keys light up when you're muted, live or recording.
@@ -51,7 +53,7 @@ tests/Tapdeck.Tests  xUnit
 web/shared           protocol types, key renderer, design tokens (used by deck, editor and site)
 web/deck             the phone deck (vanilla TypeScript, iOS 15+ and Android 9+)
 web/editor           the PC editor (Svelte 5)
-web/site             the landing page
+web/site             the landing page (Vercel: main deploys to production, PRs get previews)
 e2e                  Playwright end-to-end tests
 docs                 brief, protocol, spikes, measurements, competition, status, launch drafts
 ```
