@@ -24,7 +24,7 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 | Item | Status |
 | --- | --- |
 | Setup in 10 s or less (measured) | Machine part 0.9 s (app ready + open the link → deck); install 5.7 s once. A stopwatch run with a real phone is still owed. |
-| Latency budget | p95 4.6–5.1 ms on the PC; Wi-Fi hop 14 ms p95 with keep-awake (spike). Real phone still owed. |
+| Latency budget | Met on a real phone over Wi-Fi: p50 6 ms, p95 22 ms (target 50 ms). 4.6–5.1 ms on the PC itself. |
 | All v1 actions work | Yes, end to end on this PC; OBS against a protocol-accurate fake (OBS isn't installed here). |
 | Templates ship | Yes. |
 | Installer signed, or SmartScreen explained | Explained (`docs/INSTALL.md`); signing hook ready. |
@@ -34,12 +34,12 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 ## Not done (out of v1 scope, or needs Ezra)
 
 - macOS and Linux, remote access, per-app profiles, plugin marketplace (v1.5 / v2 per the brief).
-- Real-phone and real-OBS verification (below).
+- Real-OBS verification and the second phone type (below).
 - Nothing is public: no release, no deploy, no posts.
 
 ## Risks
 
-- Tested in Edge with phone emulation, not yet on a real iPhone or Android phone. iOS 15 is targeted at build time but unverified on a device; keeping the screen awake over plain HTTP relies on a video fallback.
+- Tested on one real phone (installed app: pairing, media keys, p95 22 ms, works right away after unlock). Not yet on the other phone type, and iOS 15 specifically is unverified; keeping the screen awake over plain HTTP relies on a video fallback.
 - Several open-source projects already pitch "scan a QR code, no app" (PocketDeck, OmniPanel, WebDeck); Macro Deck 3 is strong. We must win on measured setup time, latency, memory, live state and design.
 - Updates come from GitHub Releases of a private repo: installed copies can't update until it's public (they fail quietly and retry).
 - Installer is 92.7 MB (bundled .NET runtime incl. WPF, plus the Windows SDK projection for now playing).
@@ -47,7 +47,7 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 
 ## What Ezra must do
 
-1. **On your phones:** pair one iPhone and one Android phone; run the deck's settings → Test connection (p95 must be under 50 ms); lock for a minute and unlock (deck works within about 1 s); check the screen stays on; time a first run with a stopwatch.
+1. **Phones:** done on one phone (2026-12-15). Still nice to have: the other phone type, a check that the screen stays on, and a stopwatch first run.
 2. **With OBS installed:** OBS → Tools → WebSocket Server Settings → Enable, paste the password in Tapdeck (03 · OBS), add the Streamer template, rename scenes to yours, try Go live and BRB.
 3. **On a PC with Windows Firewall on:** check that the "Phones can't reach this PC yet" warning and the "Allow phones on this network" button work.
 4. **Decide:** make the repo public and publish a release (updates and the Download button depend on it); buy a code-signing certificate (or Azure Artifact Signing) to drop the SmartScreen warning; where to host the landing page (`pnpm --filter @tapdeck/site build`, static files in `web/site/dist`).
