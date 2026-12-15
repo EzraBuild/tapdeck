@@ -97,6 +97,50 @@ test('a key added in the editor appears on the phone at once', async ({ browser 
   await phoneContext.close();
 });
 
+test('a template added in the editor becomes a page on the phone', async ({ browser }) => {
+  const phoneContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const phone = await phoneContext.newPage();
+  await phone.goto(await app.freshPairingUrl());
+  await expect(phone.locator('html[data-settled]')).toBeAttached();
+
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const problems = watchConsole(page);
+  await page.goto(app.editorUrl + '#templates');
+  await expect(page.getByRole('heading', { name: 'Meetings' })).toBeVisible();
+  await page.screenshot({ path: resolve(SHOTS, 'editor-templates-1440.png') });
+
+  const meetings = page.getByRole('article', { name: 'Meetings' });
+  await meetings.getByRole('button', { name: 'Add as a page' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Meetings added' })).toBeVisible();
+
+  // The phone gets the new page as a numbered tab. Its window went to the background while the
+  // editor was in front, so bring it back: the deck checks its connection and reconnects at once.
+  await phone.bringToFront();
+  await expect(phone.locator('#status-chip')).toHaveAttribute('data-kind', 'ok');
+  // Direct events: a second browser window stops this one painting, so Playwright's click would wait forever.
+  await phone.getByRole('button', { name: /Meetings/ }).dispatchEvent('click');
+  await expect(phone.getByRole('button', { name: /^Mute/ })).toBeVisible();
+  await phone
+    .getByRole('button', { name: /^Teams/ })
+    .dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', isPrimary: true });
+  await expect(phone.getByRole('button', { name: /^Raise hand/ })).toBeVisible();
+  await phone.screenshot({ path: resolve(SHOTS, 'deck-meetings-folder-390.png') });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(app.editorUrl + '#templates');
+  await expect(page.getByRole('heading', { name: 'Music' })).toBeVisible();
+  await page.screenshot({ path: resolve(SHOTS, 'editor-templates-390.png'), fullPage: true });
+
+  expect(problems).toEqual([]);
+  await context.close();
+  await phoneContext.close();
+});
+
 test('the editor refuses to load without the token from the tray', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
