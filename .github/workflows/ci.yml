@@ -91,7 +91,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build the installer
         shell: bash
-        run: scripts/package "0.0.0-ci.${{ github.run_number }}" releases
+        run: scripts/package "0.1.0-ci.${{ github.run_number }}" releases
       - name: Smoke test the portable build
         shell: pwsh
         run: |
@@ -99,7 +99,7 @@ jobs:
           $exe = Get-ChildItem portable -Recurse -Filter Tapdeck.exe | Where-Object { $_.Directory.Name -eq 'current' } | Select-Object -First 1
           if (-not $exe) { throw "No current\Tapdeck.exe in the portable zip" }
           $version = & $exe.FullName --version | Out-String
-          if ($version.Trim() -ne "0.0.0") { throw "Unexpected version '$version'" }
+          if ($version.Trim() -ne "0.1.0") { throw "Unexpected version '$version'" }
           & $exe.FullName --diagnose | Out-String | Write-Output
           if (-not (Test-Path (Join-Path $exe.Directory.FullName 'wwwroot/deck/index.html'))) { throw "The deck is missing from the package" }
           if (-not (Test-Path (Join-Path $exe.Directory.FullName 'wwwroot/editor/index.html'))) { throw "The editor is missing from the package" }
