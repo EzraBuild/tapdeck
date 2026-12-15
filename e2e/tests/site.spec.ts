@@ -8,10 +8,11 @@ const PORT = 4179;
 let server: ChildProcess;
 
 test.beforeAll(async () => {
-  // Serves the built landing page (pnpm build) exactly as a static host would.
-  server = spawn('pnpm', ['exec', 'vite', 'preview', '--port', String(PORT), '--strictPort'], {
+  // Serves the built landing page (pnpm build) exactly as a static host would. Runs Vite with
+  // node directly: going through a shell makes Node print a deprecation warning (DEP0190).
+  const vite = resolve(SITE, 'node_modules/vite/bin/vite.js');
+  server = spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort'], {
     cwd: SITE,
-    shell: true,
   });
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline) {
@@ -26,7 +27,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(() => {
-  if (server.pid) spawn('taskkill', ['/PID', String(server.pid), '/T', '/F']);
+  server.kill();
 });
 
 test('the landing page shows the real deck, works in both themes and at every width', async ({
