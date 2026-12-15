@@ -17,10 +17,11 @@ Updated 2026-12-14.
 - #9 Editor UI (Svelte, in its own WebView2 window process, dark title bar; falls back to the browser): numbered rail (Deck, Phones, OBS, Templates, Settings), pages and folders, drag-and-drop grid (Alt+arrows on the keyboard), inspector for label, colour, icon (built-in, upload, or the app's own icon) and every action type, hotkey recorder, macro steps, Test on this PC, autosave with errors shown. Phones: QR code, network picker, firewall check with a one-click fix, paired phones with rename and remove. OBS settings. Settings, including the Wi-Fi keep-awake (spike 01) that now runs while a deck is on screen.
 - #10 Templates: Streamer (OBS live, record, scenes, sources, lights follow OBS), Developer (git pull, git status, tests, open repo, editor shortcuts), Meetings (mute every app at once, Teams/Zoom/Meet folders with each app's camera, raise hand and leave), Music (now playing, transport, volume presets). Add as a page or replace the deck. lenso camera folder (start, stop, lens, zoom) through lenso's local API; Hush works with the Mute key because both use the system microphone.
 - #11 Installer, auto-update and tray: Velopack installer (per user, no admin, self-contained, 92.7 MB), Start menu shortcut, start with Windows (per-user Run key through Velopack's launcher), updates from GitHub Releases every 6 hours with small delta packages and "Restart to update", tray menu (status, connect, edit, start with Windows, updates, logs, quit), firewall warning at start. Smoke-tested on this PC: install 5.7 s, ready 0.85 s warm (5.1 s first, cold), idle 21.7 MB in Task Manager (108 MB working set including shared runtime DLLs), 0.1.0 → 0.1.1 update via a 151 kB delta, clean uninstall. Not code-signed: SmartScreen warning documented in `docs/INSTALL.md`.
+- #12 Tests and measured budgets: end-to-end tests for pairing (pair, press, one-time QR link, remove a phone from the editor, reconnect after the PC app restarts) and a budgets test that measures setup, page load and 200 real tap-to-action presses. Numbers in `docs/MEASUREMENTS.md`: tap to action p95 4.6–5.1 ms on the PC, page load 57–83 ms, idle 21.7 MB. Totals: 193 .NET tests, 26 web unit tests, 11 end-to-end tests.
 
 ## Not done
 
-Issues #12 and #13. Next: #12 tests and measured budgets. Until #6 lands, every press answers "Actions aren't available in this build yet."
+Issue #13. Next: #13 landing page, README and launch kit drafts. Until #6 lands, every press answers "Actions aren't available in this build yet."
 
 ## Risks
 

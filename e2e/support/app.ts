@@ -25,9 +25,15 @@ export class TapdeckApp {
     public pairingUrl: string,
   ) {}
 
-  /** demo: fixed audio and media state, so screenshots never show what really plays on this PC. */
-  static async start(deckPort: number, options: { demo?: boolean } = {}): Promise<TapdeckApp> {
-    const dataDir = mkdtempSync(join(tmpdir(), 'tapdeck-e2e-'));
+  /**
+   * demo: fixed audio and media state, so screenshots never show what really plays on this PC.
+   * dataDir: reuse a data folder (to restart "the same PC").
+   */
+  static async start(
+    deckPort: number,
+    options: { demo?: boolean; dataDir?: string } = {},
+  ): Promise<TapdeckApp> {
+    const dataDir = options.dataDir ?? mkdtempSync(join(tmpdir(), 'tapdeck-e2e-'));
     const args = ['--headless', '--data-dir', dataDir, '--deck-port', String(deckPort)];
     if (options.demo) args.push('--demo');
     const proc = spawn(EXE, args);
@@ -69,7 +75,11 @@ export class TapdeckApp {
     }
   }
 
-  async stop(): Promise<void> {
+  get dataFolder(): string {
+    return this.dataDir;
+  }
+
+  async stop(options: { keepData?: boolean } = {}): Promise<void> {
     this.proc.stdin.end();
     await new Promise<void>((done) => {
       const timer = setTimeout(() => {
@@ -81,6 +91,6 @@ export class TapdeckApp {
         done();
       });
     });
-    rmSync(this.dataDir, { recursive: true, force: true });
+    if (!options.keepData) rmSync(this.dataDir, { recursive: true, force: true });
   }
 }
