@@ -10,11 +10,15 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>tapdeck.ico</ApplicationIcon>
+    <!-- English only: the framework's 10 translated resource folders add 13 MB the UI never shows. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <ProjectReference Include="..\Tapdeck.Core\Tapdeck.Core.csproj" />
   </ItemGroup>
 
@@ -22,6 +26,10 @@
   <ItemGroup>
     <Content Include="..\..\web\deck\dist\**\*" Link="wwwroot\deck\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\web\editor\dist\**\*" Link="wwwroot\editor\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="tapdeck.ico" LogicalName="Tapdeck.App.tapdeck.ico" />
   </ItemGroup>
 
   <ItemGroup>
