@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="Turn the phone in your drawer into a free Stream Deck for your Windows PC. No app on the phone: scan a QR code and tap."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Tapdeck — your phone is a Stream Deck</title>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav__inner">
+        <a class="brand" href="#top" aria-label="Tapdeck home">
+          <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="2" y="2" width="13" height="13" rx="2" fill="currentColor" />
+            <rect x="17" y="2" width="13" height="13" rx="2" fill="var(--accent)" />
+            <rect x="2" y="17" width="13" height="13" rx="2" fill="currentColor" />
+            <rect x="17" y="17" width="13" height="13" rx="2" fill="currentColor" />
+          </svg>
+          Tapdeck
+        </a>
+        <nav class="nav__links" aria-label="Sections">
+          <a href="#how"><span class="num">01</span>How it works</a>
+          <a href="#keys"><span class="num">02</span>Keys</a>
+          <a href="#numbers"><span class="num">03</span>Numbers</a>
+          <a href="#private"><span class="num">04</span>Privacy</a>
+          <a href="#faq"><span class="num">05</span>FAQ</a>
+        </nav>
+        <div class="nav__end">
+          <button type="button" class="iconbtn" id="theme" aria-label="Switch to the light theme">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              />
+            </svg>
+          </button>
+          <a class="btn btn--primary btn--small" href="#download">Download</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero wrap">
+        <div class="hero__text">
+          <p class="badge">
+            <span class="badge__dot" aria-hidden="true"></span>v0.1 · Windows · free
+          </p>
+          <h1 class="headline">
+            Your old phone is a Stream Deck. <span class="dim">No app, just scan.</span>
+          </h1>
+          <p class="lead">
+            Tapdeck turns any phone into a deck of big buttons for your PC. Mute your mic, switch
+            OBS scenes, open apps, run shortcuts. Keys light up when you're muted or live.
+          </p>
+          <div class="cta" id="download">
+            <a
+              class="btn btn--primary"
+              href="https://github.com/EzraBuild/tapdeck/releases/latest"
+              data-download
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+              </svg>
+              Download for Windows <span class="mono dim-in">93 MB</span>
+            </a>
+            <a class="btn" href="#how">How it works</a>
+          </div>
+          <p class="meta mono">
+            Windows 10/11 · any iPhone or Android with a browser · nothing to install on the phone
+          </p>
+        </div>
+
+        <figure class="hero__demo" aria-label="A live Tapdeck deck. Tap the keys.">
+          <div class="phone">
+            <div class="phone__bar">
+              <span class="mono dim">01</span><span class="phone__title">Stream</span>
+              <span class="chip"><span class="chip__dot" aria-hidden="true"></span>STUDIO-PC</span>
+            </div>
+            <div class="phone__grid" id="demo"></div>
+          </div>
+          <figcaption class="mono caption">This is the real deck. Tap a key.</figcaption>
+        </figure>
+      </section>
+
+      <section class="section wrap" id="how" aria-labelledby="how-title">
+        <header class="section__head">
+          <h2 id="how-title" class="h2">How it works</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="mono dim">01 / 05</span>
+        </header>
+        <ol class="steps3">
+          <li>
+            <span class="mono num">01</span>
+            <h3>Install on your PC</h3>
+            <p>One installer, no admin. Tapdeck lives in the tray and starts with Windows.</p>
+          </li>
+          <li>
+            <span class="mono num">02</span>
+            <h3>Scan the QR code</h3>
+            <p>
+              Point any phone's camera at it. The deck opens in the browser. Add it to the home
+              screen for full screen.
+            </p>
+          </li>
+          <li>
+            <span class="mono num">03</span>
+            <h3>Tap</h3>
+            <p>
+              Your PC reacts at once. Set up keys in the editor on the PC; changes appear on the
+              phone instantly.
+            </p>
+          </li>
+        </ol>
+        <figure class="window">
+          <div class="window__bar">
+            <span class="mono">Tapdeck</span
+            ><span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+          <img
+            src="/shots/editor.png"
+            alt="The Tapdeck editor: a grid of keys on the left, and settings for the selected key on the right."
+            loading="lazy"
+            width="1440"
+            height="900"
+          />
+        </figure>
+      </section>
+
+      <section class="section wrap" id="keys" aria-labelledby="keys-title">
+        <header class="section__head">
+          <h2 id="keys-title" class="h2">What a key can do</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="mono dim">02 / 05</span>
+        </header>
+        <div class="grid3">
+          <article class="cell">
+            <span class="mono num">Hotkeys</span>
+            <p>Any key combination, recorded by pressing it.</p>
+          </article>
+          <article class="cell">
+            <span class="mono num">Mic mute</span>
+            <p>
+              Mutes every microphone at once, so it works in Zoom, Teams, Meet and Discord. The key
+              turns red while you're muted.
+            </p>
+          </article>
+          <article class="cell">
+            <span class="mono num">OBS</span>
+            <p>
+              Switch scenes, go live, record, mute sources. Keys follow OBS, even when you click in
+              OBS itself.
+            </p>
+          </article>
+          <article class="cell">
+            <span class="mono num">Now playing</span>
+            <p>Track, artist and album art on the key. Tap to play or pause.</p>
+          </article>
+          <article class="cell">
+            <span class="mono num">Apps and links</span>
+            <p>
+              Open an app, a file, a folder or a website. The icon can come from the app itself.
+            </p>
+          </article>
+          <article class="cell">
+            <span class="mono num">Macros</span>
+            <p>Several steps with delays in between: type text, run a command, press keys.</p>
+          </article>
+        </div>
+        <p class="hint">Templates for streaming, coding, meetings and music, ready on first run.</p>
+      </section>
+
+      <section class="section wrap" id="numbers" aria-labelledby="numbers-title">
+        <header class="section__head">
+          <h2 id="numbers-title" class="h2">Numbers we measured</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="mono dim">03 / 05</span>
+        </header>
+        <div class="stats">
+          <div class="stat">
+            <span class="stat__value">4.6 ms</span
+            ><span class="stat__label">tap to action on the PC, p95 of 200 presses</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value">57 ms</span
+            ><span class="stat__label">for the phone page to load</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value">22 MB</span
+            ><span class="stat__label">of memory while idle in the tray</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value">0.9 s</span
+            ><span class="stat__label">to reconnect after the PC app restarts</span>
+          </div>
+        </div>
+        <p class="hint">
+          Measured on a Windows 11 laptop. Over Wi-Fi, add your network's delay; Tapdeck keeps the
+          PC's Wi-Fi from dozing while a deck is on screen. The deck has a built-in connection test.
+        </p>
+      </section>
+
+      <section class="section wrap" id="private" aria-labelledby="private-title">
+        <header class="section__head">
+          <h2 id="private-title" class="h2">Private by design</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="mono dim">04 / 05</span>
+        </header>
+        <ul class="checks">
+          <li>
+            Your phone talks to your PC on your own network. Nothing goes through the internet.
+          </li>
+          <li>
+            Each QR code works once. Each phone gets its own key, and you can remove a phone at any
+            time.
+          </li>
+          <li>
+            The phone only says "button 7 was pressed". Commands, files and scripts never leave your
+            PC.
+          </li>
+          <li>No account, no telemetry.</li>
+        </ul>
+      </section>
+
+      <section class="section wrap" id="faq" aria-labelledby="faq-title">
+        <header class="section__head">
+          <h2 id="faq-title" class="h2">Questions</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="mono dim">05 / 05</span>
+        </header>
+        <div class="faq">
+          <details>
+            <summary>Do I need to install anything on the phone?</summary>
+            <p>
+              No. The deck runs in the phone's browser. Add it to the home screen and it opens full
+              screen, like an app.
+            </p>
+          </details>
+          <details>
+            <summary>Which phones work?</summary>
+            <p>
+              iPhones with iOS 15 or later and Android phones with Android 9 or later. An old phone
+              in a drawer is perfect.
+            </p>
+          </details>
+          <details>
+            <summary>How is this different from Stream Deck Mobile or Touch Portal?</summary>
+            <p>
+              Those need an app on the phone and charge for more keys or plugins. Tapdeck is free
+              and needs nothing on the phone. A hardware Stream Deck costs about $150.
+            </p>
+          </details>
+          <details>
+            <summary>Does it work away from home?</summary>
+            <p>
+              No, on purpose: the phone and PC must be on the same network. That keeps your PC
+              private.
+            </p>
+          </details>
+          <details>
+            <summary>Windows says "Windows protected your PC".</summary>
+            <p>
+              The installer isn't code-signed yet, so SmartScreen warns once. Choose More info, then
+              Run anyway.
+            </p>
+          </details>
+          <details>
+            <summary>Mac or Linux?</summary>
+            <p>Windows first. Mac and Linux are planned.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot wrap">
+      <span class="mono dim">Tapdeck · free for Windows</span>
+      <span class="mono dim"
+        >Stream Deck is a trademark of Elgato. Tapdeck is not affiliated with Elgato.</span
+      >
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
