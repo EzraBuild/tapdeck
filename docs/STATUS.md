@@ -18,6 +18,7 @@ Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are clo
 - #11 Installer (Velopack, per user, self-contained), start with Windows, auto-update with small deltas, tray menu, firewall warning. Install guide: `docs/INSTALL.md`.
 - #12 Tests and measured budgets: `docs/MEASUREMENTS.md`. 193 .NET tests, 26 web unit tests, 12 end-to-end tests.
 - #13 Landing page (`web/site`, shows the real deck), README, launch kit drafts (`docs/launch/`).
+- #35 Landing page rebuilt in the house design: live deck with Stream/Meetings/Music/Code tabs and a log of what the PC does, an isometric desk for How it works (Install, Scan, Tap), works-with strip, key cards, the four templates, measured numbers (22 ms from a real phone), the wire format, FAQ. Direct download of the latest installer. Not hosted anywhere yet.
 
 ## Definition of done
 

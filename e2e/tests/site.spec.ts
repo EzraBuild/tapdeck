@@ -47,18 +47,50 @@ test('the landing page shows the real deck, works in both themes and at every wi
     await page.setViewportSize({ width, height });
     await page.goto(`http://localhost:${PORT}/`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Stream Deck');
+    // Scroll through once so lazy images load before the full-page shot.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 600) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      window.scrollTo(0, 0);
+    });
     await page.screenshot({ path: resolve(SHOTS, `site-${width}.png`), fullPage: width !== 1440 });
   }
 
-  // The hero deck is live: tapping Mic mutes it, as on a phone.
+  // Download goes straight to the installer of the latest release.
   await page.setViewportSize({ width: 1440, height: 900 });
-  const mic = page.locator('#demo').getByRole('button', { name: /^Mic/ });
+  await expect(page.getByRole('link', { name: /Download for Windows/ }).first()).toHaveAttribute(
+    'href',
+    'https://github.com/EzraBuild/tapdeck/releases/latest/download/Tapdeck-win-Setup.exe',
+  );
+
+  // The hero deck is live: tapping Mic mutes it, as on a phone, and the log says what the PC did.
+  const deck = page.locator('#demo');
+  const mic = deck.getByRole('button', { name: /^Mic/ });
   await mic.dispatchEvent('pointerdown');
   await expect(mic).toHaveAttribute('aria-pressed', 'true');
   await expect(mic).toContainText('Muted');
+  await expect(page.locator('#log li').first()).toContainText('OBS · Mic/Aux muted');
+
+  // Template tabs swap the deck.
+  await page.getByRole('tab', { name: 'Meetings' }).click();
+  await expect(deck.getByRole('button', { name: /^Teams/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Stream' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Meetings' })).toBeFocused();
+
+  // How it works: the steps drive the desk scene; clicking the phone mutes and unmutes.
+  await page.getByRole('tab', { name: 'Tap' }).click();
+  await expect(page.locator('#step-line')).toHaveAttribute('aria-label', /^tap Mic/);
+  await expect(page.locator('#scene-status')).toHaveText('mic · muted');
+  await page.locator('#scene').click();
+  await expect(page.locator('#scene-status')).toHaveText('mic · on');
+  await page.locator('#how').screenshot({ path: resolve(SHOTS, 'site-how-1440.png') });
 
   await page.getByRole('button', { name: 'Switch to the light theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: resolve(SHOTS, 'site-light-1440.png') });
 
   expect(problems).toEqual([]);
