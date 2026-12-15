@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Builds the Windows installer with Velopack.
+# Usage: scripts/package <version> [output-dir]
+# Signing (optional): set SIGN_PARAMS to signtool arguments, e.g. "/fd sha256 /f C:\certs\tapdeck.pfx /p ... /tr http://timestamp.digicert.com /td sha256"
+set -euo pipefail
+
+version="${1:?usage: scripts/package <version> [output-dir]}"
+out="${2:-releases}"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+pnpm build
+rm -rf artifacts/publish
+# Self-contained: users need no .NET runtime, so setup stays one click.
+dotnet publish src/Tapdeck.App/Tapdeck.App.csproj -c Release -r win-x64 --self-contained true \
+  -p:Version="$version" -o artifacts/publish
+dotnet tool restore
+
+args=(pack --packId Tapdeck --packVersion "$version" --packDir artifacts/publish --mainExe Tapdeck.exe
+  --packTitle Tapdeck --packAuthors Tapdeck --icon src/Tapdeck.App/tapdeck.ico
+  --shortcuts StartMenuRoot --outputDir "$out")
+if [[ -n "${SIGN_PARAMS:-}" ]]; then
+  args+=(--signParams "$SIGN_PARAMS")
+fi
+dotnet vpk "${args[@]}"
+echo "Installer: $out/Tapdeck-win-Setup.exe"
+ls -la "$out"

@@ -73,3 +73,38 @@ jobs:
             e2e/test-results
             e2e/playwright-report
           retention-days: 7
+
+  installer:
+    name: Installer (build + smoke test)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: pnpm install --frozen-lockfile
+      - name: Build the installer
+        shell: bash
+        run: scripts/package "0.0.0-ci.${{ github.run_number }}" releases
+      - name: Smoke test the portable build
+        shell: pwsh
+        run: |
+          Expand-Archive releases/Tapdeck-win-Portable.zip -DestinationPath portable
+          $exe = Get-ChildItem portable -Recurse -Filter Tapdeck.exe | Where-Object { $_.Directory.Name -eq 'current' } | Select-Object -First 1
+          if (-not $exe) { throw "No current\Tapdeck.exe in the portable zip" }
+          $version = & $exe.FullName --version | Out-String
+          if ($version.Trim() -ne "0.0.0") { throw "Unexpected version '$version'" }
+          & $exe.FullName --diagnose | Out-String | Write-Output
+          if (-not (Test-Path (Join-Path $exe.Directory.FullName 'wwwroot/deck/index.html'))) { throw "The deck is missing from the package" }
+          if (-not (Test-Path (Join-Path $exe.Directory.FullName 'wwwroot/editor/index.html'))) { throw "The editor is missing from the package" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Tapdeck-Setup
+          path: releases/Tapdeck-win-Setup.exe
+          retention-days: 7

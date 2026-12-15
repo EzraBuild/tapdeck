@@ -17,7 +17,19 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // Must run first: during install, update and uninstall Velopack calls the app with hook
+        // arguments and exits from inside Run().
+        Velopack.VelopackApp.Build()
+            .SetArgs(args)
+            .OnBeforeUninstallFastCallback(_ => StartWithWindows.Remove())
+            .Run();
+
         var options = CommandLine.Parse(args);
+        if (options.Version)
+        {
+            Console.WriteLine(typeof(Program).Assembly.GetName().Version?.ToString(3));
+            return 0;
+        }
         if (options.Diagnose)
         {
             return Diagnostics.Run();
@@ -139,7 +151,9 @@ internal static class Program
 
             ApplicationConfiguration.Initialize();
             using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-            using var tray = new TrayApp(server, log, dataDir);
+            StartWithWindows.Apply(server.Settings.Current.StartWithWindows, Environment.ProcessPath);
+            using var updater = new Updater(loggerFactory.CreateLogger("Tapdeck.Update"));
+            using var tray = new TrayApp(server, log, dataDir, updater);
             var watcher = new Thread(() =>
             {
                 while (show.WaitOne())
@@ -152,10 +166,20 @@ internal static class Program
                 Name = "Tapdeck show listener",
             };
             watcher.Start();
-            if (server.LoadOutcome == DeckLoadOutcome.CreatedDefault)
+            if (server.LoadOutcome == DeckLoadOutcome.CreatedDefault && !options.Startup)
             {
                 tray.ShowFirstRunHint();
             }
+
+            // Phones blocked by the firewall is the most common setup failure: warn before the first scan.
+            _ = Task.Run(() =>
+            {
+                var firewall = serverOptions.Editor.FirewallCheck?.Invoke();
+                if (firewall is { Verdict: "Blocked" })
+                {
+                    tray.ShowFirewallWarning(firewall.Reason);
+                }
+            });
 
             Application.Run(tray);
             return 0;
@@ -207,7 +231,7 @@ internal static class Program
     }
 }
 
-internal sealed record CommandLine(bool Diagnose, bool Headless, bool Demo, bool Editor, string? Url, string? DataDir, int? DeckPort)
+internal sealed record CommandLine(bool Diagnose, bool Headless, bool Demo, bool Editor, bool Version, bool Startup, string? Url, string? DataDir, int? DeckPort)
 {
     public static CommandLine Parse(string[] args)
     {
@@ -223,6 +247,8 @@ internal sealed record CommandLine(bool Diagnose, bool Headless, bool Demo, bool
             args.Contains("--headless"),
             args.Contains("--demo"),
             args.Contains("--editor"),
+            args.Contains("--version"),
+            args.Contains("--startup"),
             Value("--url"),
             Value("--data-dir"),
             port is null ? null : int.Parse(port, CultureInfo.InvariantCulture));

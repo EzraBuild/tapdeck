@@ -25,16 +25,17 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
-function png(size) {
-  const pad = size * 0.2; // safe zone for maskable icons
+function png(size, { transparent = false, pad: padRatio = 0.2 } = {}) {
+  const pad = size * padRatio; // 0.2 is the safe zone for maskable icons
   const gap = size * 0.06;
   const cell = (size - 2 * pad - gap) / 2;
   const radius = cell * 0.12;
   const rows = [];
   for (let y = 0; y < size; y++) {
-    const row = Buffer.alloc(1 + size * 3);
+    const channels = transparent ? 4 : 3;
+    const row = Buffer.alloc(1 + size * channels);
     for (let x = 0; x < size; x++) {
-      let color = BG;
+      let color = transparent ? [0, 0, 0, 0] : BG;
       for (let i = 0; i < 4; i++) {
         const cx = pad + (i % 2) * (cell + gap);
         const cy = pad + Math.floor(i / 2) * (cell + gap);
@@ -48,9 +49,10 @@ function png(size) {
           dx * dx + dy * dy <= radius * radius
         ) {
           color = i === 1 ? LIT : KEY;
+          if (transparent) color = [...color, 255];
         }
       }
-      row.set(color, 1 + x * 3);
+      row.set(color, 1 + x * channels);
     }
     rows.push(row);
   }
@@ -58,13 +60,34 @@ function png(size) {
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8; // bit depth
-  ihdr[9] = 2; // RGB
+  ihdr[9] = transparent ? 6 : 2; // RGBA or RGB
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', ihdr),
     chunk('IDAT', deflateSync(Buffer.concat(rows))),
     chunk('IEND', Buffer.alloc(0)),
   ]);
+}
+
+/** An .ico with PNG-compressed images (Windows Vista and later read these). */
+function ico(sizes) {
+  const images = sizes.map((size) => png(size, { transparent: true, pad: 0.06 }));
+  const header = Buffer.alloc(6 + 16 * sizes.length);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2); // icon
+  header.writeUInt16LE(sizes.length, 4);
+  let offset = header.length;
+  sizes.forEach((size, i) => {
+    const entry = 6 + 16 * i;
+    header[entry] = size >= 256 ? 0 : size;
+    header[entry + 1] = size >= 256 ? 0 : size;
+    header.writeUInt16LE(1, entry + 4); // planes
+    header.writeUInt16LE(32, entry + 6); // bits per pixel
+    header.writeUInt32LE(images[i].length, entry + 8);
+    header.writeUInt32LE(offset, entry + 12);
+    offset += images[i].length;
+  });
+  return Buffer.concat([header, ...images]);
 }
 
 const out = new URL('../web/deck/public/icons/', import.meta.url);
@@ -77,3 +100,9 @@ for (const [name, size] of [
   writeFileSync(new URL(name, out), png(size));
   console.log(name, size);
 }
+
+writeFileSync(
+  new URL('../src/Tapdeck.App/tapdeck.ico', import.meta.url),
+  ico([16, 24, 32, 48, 64, 128, 256]),
+);
+console.log('tapdeck.ico', '16-256');

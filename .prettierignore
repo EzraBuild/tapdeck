@@ -11,3 +11,6 @@ docs/
 CLAUDE.md
 src/Tapdeck.App/wwwroot/
 spikes/
+artifacts/
+releases/
+.config/

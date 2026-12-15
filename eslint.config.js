@@ -8,6 +8,8 @@ export default defineConfig(
   {
     ignores: [
       'spikes/',
+      'artifacts/',
+      'releases/',
       '**/dist/',
       '**/bin/',
       '**/obj/',
