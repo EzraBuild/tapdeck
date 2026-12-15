@@ -6,7 +6,7 @@ The budgets from `docs/PROJECT.md`, measured on the dev PC (Windows 11 Pro, Wi-F
 
 | Budget | Target | Measured | Status |
 | --- | --- | --- | --- |
-| Tap to action, p95 | under 50 ms | 4.6–5.1 ms on the PC itself; Wi-Fi hop estimated 14–24 ms p95 with keep-awake | Met on the PC; **real phone still to confirm** |
+| Tap to action, p95 | under 50 ms | 4.6–5.1 ms on the PC itself; **22 ms from a real phone over Wi-Fi** (p50 6 ms) | Met |
 | Phone page load | under 1 s | 57–83 ms | Met |
 | PC app RAM, idle | under 80 MB | 21.7 MB in Task Manager (private working set); 28 MB private bytes; 108 MB working set incl. shared runtime DLLs | Met (Task Manager measure) |
 | PC app CPU, idle | near zero | 0.02 s of CPU per 10 s | Met |
@@ -30,7 +30,9 @@ The Wi-Fi hop, from spike 01 (`docs/spikes/01-latency-reconnect.md`), ping from 
 | Idle | 4–5 ms | 47–66 ms | 123–305 ms |
 | Keep-awake on (what Tapdeck does while a deck is on screen) | 2 ms | 14 ms | 34 ms |
 
-So with the keep-awake, tap to action should be roughly 20–30 ms p95 for a PC on Wi-Fi and under 15 ms for a PC on Ethernet. **Not yet measured with a real phone.** To measure: on the phone, open the deck's settings → Test connection (100 round trips, p50 and p95 shown).
+So with the keep-awake, tap to action should be roughly 20–30 ms p95 for a PC on Wi-Fi and under 15 ms for a PC on Ethernet.
+
+**Real phone (2026-12-15, installed app, PC on a phone hotspot):** Test connection p50 6 ms, p95 22 ms. Taps felt instant. To re-measure: on the phone, open the deck's settings → Test connection (100 round trips, p50 and p95 shown).
 
 ## Reconnecting
 
@@ -38,7 +40,7 @@ So with the keep-awake, tap to action should be roughly 20–30 ms p95 for a PC 
 | --- | --- |
 | PC app restarted (e2e, `pairing.spec.ts`) | 0.9–1.9 s after the restart began, app start included |
 | Server killed and back 3 s later (spike 01) | 1.1 s after it came back |
-| Phone back on screen after sleep | one ping; reconnects at once if no pong within 1 s (unit-tested; real phone to confirm) |
+| Phone locked for a minute, then unlocked | works right away (real phone, 2026-12-15) |
 
 ## Setup
 
@@ -60,6 +62,6 @@ So with the keep-awake, tap to action should be roughly 20–30 ms p95 for a PC 
 
 ## Still to measure on real hardware
 
-1. A phone on Wi-Fi: Test connection on an iPhone and an Android phone (p95 must be under 50 ms).
+1. The other phone type: one phone is done (p95 22 ms, unlock works); repeat on the other of iPhone or Android.
 2. A stopwatch first run on a clean PC: download → install → scan → first press.
-3. Lock the phone for a minute, unlock: the deck must work within about 1 s.
+3. The screen stays on for a few minutes while the deck is open.
