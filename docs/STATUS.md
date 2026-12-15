@@ -1,45 +1,55 @@
 # Status
 
-Updated 2026-12-14.
+Updated 2026-12-15. **v1 is built.** All 13 issues in the `v1` milestone are closed.
 
 ## Done
 
 - Competition check: `docs/COMPETITION.md`. Nothing does exactly this well; the "no app" pitch is crowded.
-- Private repo, `v1` milestone and issues #1 to #13.
-- #1 Repo, CI, checks and `scripts/merge`.
-- #2 Spike: latency and reconnecting. Go. Software path p95 7 ms; PC Wi-Fi is the risk, fixed with a keep-awake. See `docs/spikes/01-latency-reconnect.md`.
-- #3 Spike: setup friction, elevated windows and memory. Go. Adapter ranking, firewall check with a one-click fix, elevated-window detection. Tray idles at about 10 MB private. Editor runs in its own process. See `docs/spikes/02-setup-elevation.md`.
-- #4 PC server and pairing protocol: Kestrel on the LAN for phones and on 127.0.0.1 for the editor, one-time QR codes, per-phone keys (hashed), revoke, tray notification, rate limits, Host and Origin checks, deck backups with recovery. Protocol in `docs/PROTOCOL.md`.
-- #5 Phone deck web app: big-button grid with pages and folders, press feedback and Android haptics, keep-awake (video fallback on HTTP), reconnect with heartbeat, `.local` move so home-screen icons survive IP changes, connection test, dark and light themes, every state designed (not paired, pairing, reconnecting, can't reach the PC, denied, removed). End-to-end tests drive the real app in Edge. Screenshots in `docs/screenshots/`.
-- #6 Action engine: hotkeys (SendInput, Win+L locks the PC), open app/file/folder/URL, media keys, system-wide mic mute (every active mic; unmute restores only the mics Tapdeck muted) and speaker mute and volume (Core Audio), text snippets (Unicode, any language), scripts (cmd or PowerShell, hidden, timeout, last error line on the key), macros with delays. Refuses to type into admin windows and says why. Verified end to end on this PC.
-- #7 OBS integration (obs-websocket v5): switch scene, start/stop/toggle stream and recording, mute a source. Reconnects by itself; OBS keys are greyed out with the reason (not running, WebSocket off, wrong or missing password) and lit for live, recording, current scene and muted source. Password stored encrypted (DPAPI). Tapdeck only connects to OBS when the deck has OBS keys. Tested against a fake OBS server that follows the published protocol.
-- #8 Live state and now playing: mic and speaker keys light up when muted (changes made anywhere in Windows show at once), volume keys show the level, play/pause shows Pause while playing, the now-playing key shows track, artist and album art (Windows media session, 256 px JPEG). Errors show on keys (#4). `--demo` gives fixed state for screenshots so they never show what plays on the PC.
-- #9 Editor UI (Svelte, in its own WebView2 window process, dark title bar; falls back to the browser): numbered rail (Deck, Phones, OBS, Templates, Settings), pages and folders, drag-and-drop grid (Alt+arrows on the keyboard), inspector for label, colour, icon (built-in, upload, or the app's own icon) and every action type, hotkey recorder, macro steps, Test on this PC, autosave with errors shown. Phones: QR code, network picker, firewall check with a one-click fix, paired phones with rename and remove. OBS settings. Settings, including the Wi-Fi keep-awake (spike 01) that now runs while a deck is on screen.
-- #10 Templates: Streamer (OBS live, record, scenes, sources, lights follow OBS), Developer (git pull, git status, tests, open repo, editor shortcuts), Meetings (mute every app at once, Teams/Zoom/Meet folders with each app's camera, raise hand and leave), Music (now playing, transport, volume presets). Add as a page or replace the deck. lenso camera folder (start, stop, lens, zoom) through lenso's local API; Hush works with the Mute key because both use the system microphone.
-- #11 Installer, auto-update and tray: Velopack installer (per user, no admin, self-contained, 92.7 MB), Start menu shortcut, start with Windows (per-user Run key through Velopack's launcher), updates from GitHub Releases every 6 hours with small delta packages and "Restart to update", tray menu (status, connect, edit, start with Windows, updates, logs, quit), firewall warning at start. Smoke-tested on this PC: install 5.7 s, ready 0.85 s warm (5.1 s first, cold), idle 21.7 MB in Task Manager (108 MB working set including shared runtime DLLs), 0.1.0 → 0.1.1 update via a 151 kB delta, clean uninstall. Not code-signed: SmartScreen warning documented in `docs/INSTALL.md`.
-- #12 Tests and measured budgets: end-to-end tests for pairing (pair, press, one-time QR link, remove a phone from the editor, reconnect after the PC app restarts) and a budgets test that measures setup, page load and 200 real tap-to-action presses. Numbers in `docs/MEASUREMENTS.md`: tap to action p95 4.6–5.1 ms on the PC, page load 57–83 ms, idle 21.7 MB. Totals: 193 .NET tests, 26 web unit tests, 11 end-to-end tests.
+- Private repo, CI on every PR (web, .NET, end-to-end in Edge, installer build and smoke test), `scripts/merge`.
+- #2 Spike: latency and reconnecting. Go. See `docs/spikes/01-latency-reconnect.md`.
+- #3 Spike: setup friction, elevated windows and memory. Go. See `docs/spikes/02-setup-elevation.md`.
+- #4 PC server and pairing: one-time QR codes, a hashed key per phone, revoke, pairing notification, rate limits, Host and Origin checks, deck backups with recovery. Protocol in `docs/PROTOCOL.md`.
+- #5 Phone deck: pages and folders, press feedback and Android haptics, keep-awake fallback on HTTP, reconnect with heartbeat, `.local` move so home-screen icons survive IP changes, connection test, dark and light themes, every state designed.
+- #6 Action engine: hotkeys, open app/file/folder/URL, media keys, system-wide mic mute and speaker mute/volume, text snippets, scripts (defined on the PC only), macros with delays. Refuses to type into admin windows and says why.
+- #7 OBS (obs-websocket 5): scenes, stream, record, mute sources; greyed out with the reason when OBS is away; password stored with DPAPI.
+- #8 Live state: mic and speaker mute, volume level, OBS live/recording/scene/source, now playing with album art, errors on the key.
+- #9 Editor (Svelte in its own WebView2 window): drag-and-drop grid, pages and folders, icons (built-in, upload, the app's own), every action, test on this PC, autosave; Phones (QR, network picker, firewall fix, paired phones), OBS and Settings views; Wi-Fi keep-awake.
+- #10 Templates: Streamer, Developer, Meetings, Music; lenso camera folder; Hush works with Mute.
+- #11 Installer (Velopack, per user, self-contained), start with Windows, auto-update with small deltas, tray menu, firewall warning. Install guide: `docs/INSTALL.md`.
+- #12 Tests and measured budgets: `docs/MEASUREMENTS.md`. 193 .NET tests, 26 web unit tests, 12 end-to-end tests.
+- #13 Landing page (`web/site`, shows the real deck), README, launch kit drafts (`docs/launch/`).
 
-## Not done
+## Definition of done
 
-Issue #13. Next: #13 landing page, README and launch kit drafts. Until #6 lands, every press answers "Actions aren't available in this build yet."
+| Item | Status |
+| --- | --- |
+| Setup in 10 s or less (measured) | Machine part 0.9 s (app ready + open the link → deck); install 5.7 s once. A stopwatch run with a real phone is still owed. |
+| Latency budget | p95 4.6–5.1 ms on the PC; Wi-Fi hop 14 ms p95 with keep-awake (spike). Real phone still owed. |
+| All v1 actions work | Yes, end to end on this PC; OBS against a protocol-accurate fake (OBS isn't installed here). |
+| Templates ship | Yes. |
+| Installer signed, or SmartScreen explained | Explained (`docs/INSTALL.md`); signing hook ready. |
+| Tests pass | Yes, in CI on every PR. |
+| `docs/STATUS.md` current | Yes. |
+
+## Not done (out of v1 scope, or needs Ezra)
+
+- macOS and Linux, remote access, per-app profiles, plugin marketplace (v1.5 / v2 per the brief).
+- Real-phone and real-OBS verification (below).
+- Nothing is public: no release, no deploy, no posts.
 
 ## Risks
 
-- Updates come from GitHub Releases of EzraBuild/tapdeck. The repo is private, so installed copies can't see updates until it's public (they fail quietly and retry).
-- The installer is 92.7 MB: the .NET runtime is bundled (with WPF, which can't be stripped safely) plus the Windows SDK projection for now playing.
-
-- The deck is tested in Edge with phone emulation, not yet on a real iPhone or Android phone. iOS 15 is targeted at build time (Safari 15 syntax) but unverified on a device.
-
-- Several open-source projects already pitch "scan a QR code, no app". We must win on measured setup time, latency, memory, live state and design.
-- Plain HTTP on a local IP is not a secure context: no service worker, no native Wake Lock, no installable PWA. Wake Lock falls back to a looping video; the home-screen icon survives IP changes only when the phone resolves `.local`.
+- Tested in Edge with phone emulation, not yet on a real iPhone or Android phone. iOS 15 is targeted at build time but unverified on a device; keeping the screen awake over plain HTTP relies on a video fallback.
+- Several open-source projects already pitch "scan a QR code, no app" (PocketDeck, OmniPanel, WebDeck); Macro Deck 3 is strong. We must win on measured setup time, latency, memory, live state and design.
+- Updates come from GitHub Releases of a private repo: installed copies can't update until it's public (they fail quietly and retry).
+- Installer is 92.7 MB (bundled .NET runtime incl. WPF, plus the Windows SDK projection for now playing).
+- The firewall "blocked" path is unit-tested only: Windows Firewall is off on this PC.
 
 ## What Ezra must do
 
-- Code signing: buy a certificate (or set up Azure Artifact Signing) when you want to remove the SmartScreen warning; `scripts/package` signs when `SIGN_PARAMS` is set (`docs/INSTALL.md`).
-- Making the repo public (and publishing a release) is your call; updates start working for installed copies then.
-
-- Templates point at default names: OBS scenes Main, BRB, Ending and sources Mic/Aux, Desktop Audio; the Developer repo path is %USERPROFILE%\code\my-project. Each template says so when added.
-- Hush's own hotkey isn't in a template because it's set by the user. If you want one, add a Hotkey key with it.
-- When OBS is installed: in OBS, Tools > WebSocket Server Settings > Enable, then put the password in Tapdeck (editor, issue #9). OBS isn't installed on this PC, so it was tested against a protocol-accurate fake, not real OBS.
-
-- Later, on your phones: run the deck's "Test connection" (p95 must be under 50 ms), lock and unlock, and check the screen stays on. Listed in `docs/spikes/01-latency-reconnect.md`.
+1. **On your phones:** pair one iPhone and one Android phone; run the deck's settings → Test connection (p95 must be under 50 ms); lock for a minute and unlock (deck works within about 1 s); check the screen stays on; time a first run with a stopwatch.
+2. **With OBS installed:** OBS → Tools → WebSocket Server Settings → Enable, paste the password in Tapdeck (03 · OBS), add the Streamer template, rename scenes to yours, try Go live and BRB.
+3. **On a PC with Windows Firewall on:** check that the "Phones can't reach this PC yet" warning and the "Allow phones on this network" button work.
+4. **Decide:** make the repo public and publish a release (updates and the Download button depend on it); buy a code-signing certificate (or Azure Artifact Signing) to drop the SmartScreen warning; where to host the landing page (`pnpm --filter @tapdeck/site build`, static files in `web/site/dist`).
+5. **Before posting:** confirm each subreddit's rules on its sidebar and message the mods where `docs/launch/reddit.md` says so.
+6. Templates use default names (OBS scenes Main, BRB, Ending; sources Mic/Aux, Desktop Audio; repo `%USERPROFILE%\code\my-project`). Hush's own hotkey isn't in a template; add a Hotkey key with it if you want one.

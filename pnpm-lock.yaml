@@ -98,6 +98,22 @@ importers:
         specifier: 1.91.0
         version: 1.91.0
 
+  web/site:
+    dependencies:
+      '@fontsource-variable/geist':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource-variable/geist-mono':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@tapdeck/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@24.19.5)
+
 packages:
 
   '@cacheable/memory@2.2.0':
