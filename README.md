@@ -57,3 +57,7 @@ docs                 brief, protocol, spikes, measurements, competition, status,
 ```
 
 Design decisions are recorded in [`docs/spikes/`](docs/spikes) and the protocol in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+
+## License
+
+[MIT](LICENSE). "Stream Deck" is a trademark of Elgato; Tapdeck is not affiliated with Elgato.
